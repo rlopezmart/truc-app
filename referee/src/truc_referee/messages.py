@@ -35,6 +35,8 @@ class JoinGame(_Message):
     type: Literal["join_game"] = "join_game"
     game_id: str
     player_name: str | None = None
+    target_score: Annotated[int, Field(ge=1)] | None = None
+    """Només es té en compte si la partida encara no existeix."""
 
 
 class PlayerAction(_Message):

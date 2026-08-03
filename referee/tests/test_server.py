@@ -10,6 +10,7 @@ from random import Random
 from typing import Any
 
 import pytest
+from fastapi import WebSocketDisconnect
 from fastapi.testclient import TestClient
 from starlette.testclient import WebSocketTestSession
 
@@ -24,8 +25,13 @@ def client() -> Iterator[TestClient]:
         yield test_client
 
 
-def _join(socket: WebSocketTestSession, name: str) -> dict[str, Any]:
-    socket.send_json({"type": "join_game", "game_id": "taula", "player_name": name})
+def _join(
+    socket: WebSocketTestSession, name: str, *, target_score: int | None = None
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {"type": "join_game", "game_id": "taula", "player_name": name}
+    if target_score is not None:
+        payload["target_score"] = target_score
+    socket.send_json(payload)
     welcome: dict[str, Any] = socket.receive_json()
     return welcome
 
@@ -196,6 +202,39 @@ def test_two_humans_play_a_whole_game_to_the_target_score(client: TestClient) ->
         assert views[0]["game_winner"] == views[1]["game_winner"]
         assert max(views[0]["scores"]) == 2
         assert views[0]["phase"] == "game_over"
+
+
+def test_join_game_sets_the_target_score_of_a_new_game(client: TestClient) -> None:
+    """El fixture crea l'app amb `target_score=2`; el `JoinGame` ho pot pujar."""
+    with (
+        client.websocket_connect("/ws/taula") as first,
+        client.websocket_connect("/ws/taula") as second,
+    ):
+        _join(first, "Anna", target_score=7)
+        _join(second, "Bernat")
+        view = _drain_to_view(first)
+        assert view["target_score"] == 7
+
+
+def test_the_second_players_target_score_is_ignored(client: TestClient) -> None:
+    """La partida ja existeix quan seu el segon jugador: el seu valor no compta."""
+    with (
+        client.websocket_connect("/ws/taula") as first,
+        client.websocket_connect("/ws/taula") as second,
+    ):
+        _join(first, "Anna", target_score=7)
+        _join(second, "Bernat", target_score=99)
+        view = _drain_to_view(first)
+        assert view["target_score"] == 7
+
+
+def test_a_target_score_below_one_does_not_validate(client: TestClient) -> None:
+    with client.websocket_connect("/ws/taula") as socket:
+        socket.send_json(
+            {"type": "join_game", "game_id": "taula", "target_score": 0},
+        )
+        with pytest.raises(WebSocketDisconnect):
+            socket.receive_json()
 
 
 def test_the_game_reports_what_happens_along_the_way(client: TestClient) -> None:

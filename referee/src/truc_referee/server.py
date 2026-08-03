@@ -17,7 +17,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from truc_engine.errors import IllegalActionError
-from truc_engine.state import DEFAULT_TARGET_SCORE, Seat
+from truc_engine.state import DEFAULT_TARGET_SCORE, Phase, Seat
 from truc_referee.messages import (
     ActionRejected,
     ClientMessage,
@@ -54,11 +54,28 @@ def create_app(
     app = FastAPI(title="Truc Balear — referee")
     tables: dict[str, _Table] = {}
 
-    def table_for(game_id: str) -> _Table:
-        if game_id not in tables:
-            session = GameSession(game_id, rng_factory(), target_score=target_score)
-            tables[game_id] = _Table(session)
-        return tables[game_id]
+    def table_for(game_id: str, requested: int | None) -> _Table:
+        """La taula d'aquesta partida, creant-la si cal.
+
+        `requested` només es té en compte quan la taula es crea; si ja
+        existeix, s'ignora. Una taula acabada (`Phase.GAME_OVER`) i sense cap
+        socket connectat es reemplaça per una de nova: si no, el mateix
+        `game_id` no es podria tornar a jugar mai més.
+        """
+        existing = tables.get(game_id)
+        if existing is not None:
+            if existing.sockets or existing.session.state.phase is not Phase.GAME_OVER:
+                return existing
+            del tables[game_id]
+
+        session = GameSession(
+            game_id,
+            rng_factory(),
+            target_score=requested if requested is not None else target_score,
+        )
+        new_table = _Table(session)
+        tables[game_id] = new_table
+        return new_table
 
     async def send(socket: WebSocket, message: BaseModel) -> None:
         """Envia un model del protocol. Si la connexió ja ha caigut, calla."""
@@ -82,11 +99,15 @@ def create_app(
     @app.websocket("/ws/{game_id}")
     async def play(websocket: WebSocket, game_id: str) -> None:
         await websocket.accept()
-        table = table_for(game_id)
+        table: _Table | None = None
         seat: Seat | None = None
 
         try:
-            seat = await _seat_the_player(websocket, table)
+            join = await _await_join(websocket)
+            if join is None:
+                return
+            table = table_for(game_id, join.target_score)
+            seat = await _seat_the_player(websocket, table, join)
             if seat is None:
                 return
             # Ningú no rep una vista fins que la taula és plena: abans no hi ha
@@ -97,14 +118,14 @@ def create_app(
         except WebSocketDisconnect:
             pass
         finally:
-            if seat is not None:
+            if table is not None and seat is not None:
                 table.sockets.pop(seat, None)
                 table.session.leave(seat)
 
-    async def _seat_the_player(websocket: WebSocket, table: _Table) -> Seat | None:
-        """Espera el `JoinGame`, asseu el jugador i li diu quin seient té.
+    async def _await_join(websocket: WebSocket) -> JoinGame | None:
+        """Espera el primer missatge i el valida com a `JoinGame`.
 
-        Retorna `None` si no s'ha pogut asseure; la connexió ja queda tancada.
+        Retorna `None` si no s'ha pogut: la connexió ja queda tancada.
         """
         message = await _receive(websocket)
         if message is None:
@@ -114,10 +135,16 @@ def create_app(
             await send(websocket, ActionRejected(reason="El primer missatge ha de ser JoinGame."))
             await websocket.close()
             return None
+        return message
 
+    async def _seat_the_player(websocket: WebSocket, table: _Table, join: JoinGame) -> Seat | None:
+        """Asseu qui ja ha enviat el `JoinGame` i li diu quin seient té.
+
+        Retorna `None` si no s'ha pogut asseure; la connexió ja queda tancada.
+        """
         async with table.lock:
             try:
-                seat = table.session.join(message.player_name)
+                seat = table.session.join(join.player_name)
             except GameFullError as error:
                 await send(websocket, ActionRejected(reason=str(error)))
                 await websocket.close()
