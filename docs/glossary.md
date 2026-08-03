@@ -36,6 +36,15 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | rebutjar l'aposta | `decline` | |
 | pujar l'aposta | `raise_bet` | `raise` és paraula reservada |
 | punts | `points` | |
+| aposta | `bet` | |
+| escala del truc | `BetLevel` | Ordenada de menys a més: sense aposta, truc, retruc, val nou, val tot |
+| retruc | `retruc` | Es manté el terme català |
+| val nou | `val_nou` | |
+| joc fora / val tot | `val_tot` | Val tants punts com la `target_score` |
+| valor del truc | `bet_value` | Punts que val la mà ara mateix |
+| qui obre la ronda d'apostes | `bet_opener` | Qui l'ha obert; és qui juga carta quan s'accepta |
+| qui ha pujat l'últim | `last_raiser` | Bloqueig d'alternança: no pot tornar a pujar fins que l'altre ho faci |
+| aposta pendent de resposta | `pending_bet` | Nivell proposat, encara sense veure ni rebutjar |
 | vista censurada | `PlayerView` | El que rep un client |
 | agent d'IA | `Agent` | Interfície base d'un jugador automàtic |
 | vista de l'agent | `AgentView` | `Protocol` estructural que `PlayerView` compleix sense que `ai` l'importi |
@@ -44,4 +53,4 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | catàleg d'agents | `AGENT_CATALOG` | Nom → constructor d'`Agent` |
 | jugador humà | `human` | Valor per defecte d'un seient al `cli` |
 
-> TODO: completar amb la terminologia del sistema d'apostes (escala del truc, envits) quan s'especifiqui a [game-rules.md](game-rules.md).
+> TODO: completar amb la terminologia dels envits quan s'especifiquin a [game-rules.md](game-rules.md).

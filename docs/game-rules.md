@@ -1,10 +1,10 @@
 # Regles del Truc Balear
 
-> **Estat: complet per a la fita 1, incomplet en general.** Aquest document és la font de veritat de les regles: si el codi i aquest document discrepen, mana el document.
+> **Estat: complet per a la fita 2, incomplet en general.** Aquest document és la font de veritat de les regles: si el codi i aquest document discrepen, mana el document.
 >
-> El que hi ha especificat és la modalitat **1 contra 1 sense apostes**: es juguen les basses i qui guanya la mà suma **1 punt**. No hi ha ni escala de truc ni envits. Això és exactament l'abast de la primera versió jugable d'extrem a extrem.
+> El que hi ha especificat és la modalitat **1 contra 1 amb l'escala del truc**: es juguen les basses i qui guanya el truc de la mà suma els punts que valia l'aposta en aquell moment. No hi ha encara envits ni modalitat 2 contra 2.
 >
-> Queda per especificar: el sistema d'apostes (truc, retruc i successius, amb el seu valor tant si s'accepten com si es rebutgen), els envits, la modalitat 2 contra 2 i les diferències respecte al Truc Valencià i al Truco Argentí.
+> Queda per especificar: les regles associades als envits i la modalitat 2 contra 2.
 
 ## Modalitat 1 contra 1
 
@@ -22,7 +22,11 @@ Dit d'una altra manera: **un empat no fa canviar mai qui comença**. Això tamb�
 
 En el seu torn, un jugador pot jugar **qualsevol** de les cartes que li queden a la mà. No hi ha obligació de seguir el pal ni de superar la carta que hi ha damunt la taula.
 
-Conforme es juguen les basses, els jugadors van guanyat punts del truc de la mà. Per guanyar el truc de la mà cal que es doni alguna d'aquestes condicions:
+### El truc
+
+El truc és una de les dues maneres d'anar sumar punts per apropar-se a la victòria.
+
+Conforme es juguen les basses, ens anem apropant a la resolució del guanyador del truc de la mà. Perquè un jugador guanyi el truc de la mà cal que es doni alguna d'aquestes condicions:
  - Guanyar dues basses.
  - Guanyar la primera bassa i empatar-ne una altra.
  - Empatar la primera bassa i guanyar-ne la segona.
@@ -33,7 +37,28 @@ Aquestes cinc condicions cobreixen totes les seqüències de basses possibles, s
 
 La mà **s'acaba tan aviat com el resultat queda decidit**: no es juguen les basses que ja no poden canviar res. Per exemple, si un jugador guanya la primera bassa i empata la segona, ja ha guanyat la mà i la tercera bassa no es juga. Les cartes que quedin a la mà dels jugadors no es mostren.
 
-**Provisional**: En la versió implementada actualment, guanya un punt qui guanya la mà.
+#### Apostes en el truc
+
+Per defecte, el guanyador del truc de la mà s'emporta un punt, però existeix un sistema d'apostes que pot fer augmentar aquest valor. Es resumeix amb la següent taula:
+
+| Nom Aposta | Valor del truc |
+|---|---|
+|   | 1 |
+| Truc | 3 |
+| Retruc | 6 |
+| Val Nou | 9 |
+| Joc Fora / Val Tot | `puntuació objectiu` |
+
+Si en una mà s'arriba a *Joc Fora* o *Val Tot*, el jugador que guanyi aquest truc guanya suma tants punts com la puntuació objectiu de la partida.
+
+Les regles que regeixen la dinàmica de les apostes són les següents:
+ - Un jugador pot decidir pujar l'aposta (per exemple de *Truc* a *Retruc*) en el seu torn i abans de jugar carta.
+ - Quan un jugador puja l'aposta, l'oponent ha de decidir si accepta (*veu*) l'aposta, si no l'accepta (*no veu*) o si vol pujar-la (exemple: *Val Nou*). Si la puja, torna a tenir torn de decisió l'altre jugador, que es ara qui es veu en la tesitura d'haver de decidir si accepta/no o si puja l'aposta.
+ - Si un jugador accepta una aposta, simplement augmenta el valor del truc i segueix la bassa/mà amb normalitat. El jugador que havia iniciat la ronda d'apostes ha de jugar carta.
+ - Si en algun moment un jugador no accepta l'aposta, s'acaba la mà i l'altre jugador guanya els punts que valia el truc en aquell moment (l'aposta no ha estat acceptada, el valor no ha pujat).
+ - Les pujades han de ser graduals. Per exemple, si ningú ha apostat no es pot anar directament a *Retruc*, primer s'ha de passar per *Truc*.
+ - Quan un jugador puja l'aposta, no pot tornar a fer-ho fins que l'altre jugador no ho hagi fet. Per exemple, si un jugador diu truc, no pot dir retruc; ha d'esperar a que l'altre ho faci i, llavors, desbloqueja la opció de dir *Val Nou*.
+
 
 ### Baralla
 
