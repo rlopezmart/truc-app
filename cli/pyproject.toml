@@ -8,10 +8,13 @@ requires-python = ">=3.13"
 # veritat. De `truc-engine` només se n'agafen els **tipus** del domini (`Card`,
 # `Suit`, `Phase`) per pintar-los: el client no crida mai `legal_actions()` ni
 # `apply_action()`, perquè no aplica regles ni filtra res. Només ensenya la
-# vista que ja li arriba censurada (invariant 4).
+# vista que ja li arriba censurada (invariant 4). De `truc-ai` en surt el
+# catàleg d'agents: quan un seient no és humà, qui hi seu tria l'acció aquí
+# mateix, no al `referee`.
 dependencies = [
     "truc-referee",
     "truc-engine",
+    "truc-ai",
     "websockets>=14.0",
 ]
 
@@ -25,3 +28,4 @@ packages = ["src/truc_cli"]
 [tool.uv.sources]
 truc-referee = { workspace = true }
 truc-engine = { workspace = true }
+truc-ai = { workspace = true }

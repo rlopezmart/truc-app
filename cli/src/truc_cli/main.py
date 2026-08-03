@@ -16,10 +16,12 @@ import asyncio
 import contextlib
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from random import Random
 
 from pydantic import TypeAdapter, ValidationError
 from websockets.asyncio.client import ClientConnection, connect
 
+from truc_ai import AGENT_NAMES, Agent, build_agent
 from truc_cli import render
 from truc_engine.actions import PlayCard
 from truc_engine.state import NUM_SEATS, Seat
@@ -32,6 +34,9 @@ from truc_referee.messages import (
     ServerMessage,
     Welcome,
 )
+
+_HUMAN = "human"
+"""Valor de `--player1`/`--player2` per a un seient jugat per una persona."""
 
 _SERVER_MESSAGE = TypeAdapter[ServerMessage](ServerMessage)
 
@@ -75,9 +80,14 @@ async def read_until_view(socket: ClientConnection) -> Incoming:
                 continue
 
 
-async def join(socket: ClientConnection, game_id: str, name: str) -> Seat:
-    """Demana seient i espera el `Welcome` que diu quin ha tocat."""
-    await socket.send(JoinGame(game_id=game_id, player_name=name).model_dump_json())
+async def join(socket: ClientConnection, game_id: str, name: str, target_score: int | None) -> Seat:
+    """Demana seient i espera el `Welcome` que diu quin ha tocat.
+
+    `target_score` només es té en compte si encara no existeix la partida.
+    """
+    await socket.send(
+        JoinGame(game_id=game_id, player_name=name, target_score=target_score).model_dump_json()
+    )
     while True:
         message = _SERVER_MESSAGE.validate_json(await socket.recv())
         if isinstance(message, Welcome):
@@ -121,27 +131,45 @@ async def first_views(sockets: dict[Seat, ClientConnection]) -> dict[Seat, Playe
 async def play_game(
     sockets: dict[Seat, ClientConnection],
     names: tuple[str, str],
+    agents: dict[Seat, Agent],
 ) -> None:
-    """El bucle de la partida, amb el relleu de pantalla entre torn i torn."""
+    """El bucle de la partida, amb el relleu de pantalla entre torn i torn.
+
+    La pantalla de relleu només surt si els dos seients són humans: amb un
+    sol humà a taula, fer-lo prémer Enter a cada torn no té cap sentit. Sense
+    cap humà (màquina contra màquina) no es demana res per teclat i els
+    esdeveniments es van imprimint a mesura que arriben, en lloc d'esperar un
+    torn humà que no arribarà mai.
+    """
     views = await first_views(sockets)
     pending: list[GameEvent] = []
+    hotseat = not agents
+    headless = len(agents) == NUM_SEATS
+
     while True:
         seat = render.whose_turn(views)
         if seat is None:
             break
 
-        print(_CLEAR + render.render_handover(names[seat]))
-        await ask("")
+        agent = agents.get(seat)
+        if agent is None:
+            if hotseat:
+                print(_CLEAR + render.render_handover(names[seat]))
+                await ask("")
 
-        print(_CLEAR + render.render_view(views[seat], names))
-        if pending:
-            print("El que ha passat:")
-            for event in pending:
-                print(render.render_event(event))
-            print()
-            pending = []
+            print(_CLEAR + render.render_view(views[seat], names))
+            if pending:
+                print("El que ha passat:")
+                for event in pending:
+                    print(render.render_event(event))
+                print()
+                pending = []
 
-        action = await choose_card(views[seat])
+            action = await choose_card(views[seat])
+        else:
+            # `PlayerView` compleix `AgentView` per estructura (invariant 2).
+            action = agent.choose_action(views[seat])
+
         await sockets[seat].send(PlayerAction(action=action).model_dump_json())
 
         rejected = False
@@ -154,49 +182,98 @@ async def play_game(
             assert incoming.view is not None
             views[other] = incoming.view
             # Els esdeveniments arriben iguals per totes dues connexions:
-            # només cal quedar-se'n una còpia.
+            # només cal quedar-se'n una còpia. S'acumulen perquè no es perdin
+            # entre dues jugades de màquina consecutives.
             if other == seat:
-                pending = incoming.events
+                pending.extend(incoming.events)
         if rejected:
             continue
+
+        if headless:
+            for event in pending:
+                print(render.render_event(event))
+            pending = []
 
         if render.is_over(views[seat]):
             break
 
     final = views[0]
-    print(_CLEAR)
+    if not headless:
+        print(_CLEAR)
     for event in pending:
         print(render.render_event(event))
     print(render.render_result(final, names))
 
 
-async def run(url: str, game_id: str, names: tuple[str, str]) -> None:
-    """Obre les dues connexions i juga."""
+async def run(
+    url: str,
+    game_id: str,
+    names: tuple[str, str],
+    seats: tuple[str, str],
+    target_score: int | None,
+    seed: int | None,
+) -> None:
+    """Obre les dues connexions, seu els agents que calgui, i juga."""
+    rng = Random(seed)
     async with contextlib.AsyncExitStack() as stack:
         sockets: dict[Seat, ClientConnection] = {}
+        agents: dict[Seat, Agent] = {}
         for index in range(NUM_SEATS):
             socket = await stack.enter_async_context(connect(f"{url}/ws/{game_id}"))
-            seat = await join(socket, game_id, names[index])
+            seat = await join(socket, game_id, names[index], target_score)
             sockets[seat] = socket
-        await play_game(sockets, names)
+            spec = seats[index]
+            if spec != _HUMAN:
+                agents[seat] = build_agent(spec, rng)
+        await play_game(sockets, names, agents)
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    seat_choices = (_HUMAN, *AGENT_NAMES)
     parser = argparse.ArgumentParser(
         prog="truc_cli",
         description="Jugar una partida de Truc Balear d'1 contra 1 a la mateixa pantalla.",
     )
     parser.add_argument("--url", default="ws://127.0.0.1:8000", help="adreça del referee")
     parser.add_argument("--game-id", default="taula", help="identificador de la partida")
-    parser.add_argument("--names", nargs=2, default=["Jugador 1", "Jugador 2"], metavar="NOM")
+    parser.add_argument(
+        "--player1", choices=seat_choices, default=_HUMAN, help="qui seu al primer seient"
+    )
+    parser.add_argument(
+        "--player2", choices=seat_choices, default=_HUMAN, help="qui seu al segon seient"
+    )
+    parser.add_argument(
+        "--target-score",
+        type=int,
+        default=None,
+        help="puntuació objectiu; si no es diu, mana el servidor",
+    )
+    parser.add_argument(
+        "--seed", type=int, default=None, help="llavor dels agents, per repetir una partida"
+    )
+    parser.add_argument("--names", nargs=2, default=None, metavar="NOM")
     return parser.parse_args(argv)
+
+
+def _default_names(seats: tuple[str, str]) -> tuple[str, str]:
+    """Un nom per defecte segons qui seu: `Jugador N` o `Màquina (agent)`."""
+
+    def name(index: int, spec: str) -> str:
+        return f"Jugador {index + 1}" if spec == _HUMAN else f"Màquina ({spec})"
+
+    return (name(0, seats[0]), name(1, seats[1]))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
-    names = (str(args.names[0]), str(args.names[1]))
+    seats = (str(args.player1), str(args.player2))
+    names = (
+        (str(args.names[0]), str(args.names[1]))
+        if args.names is not None
+        else _default_names(seats)
+    )
     try:
-        asyncio.run(run(args.url, args.game_id, names))
+        asyncio.run(run(args.url, args.game_id, names, seats, args.target_score, args.seed))
     except KeyboardInterrupt:  # pragma: no cover - depèn del teclat
         print("\nPartida deixada a mitges.")
         return 130
