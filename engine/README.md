@@ -41,11 +41,10 @@ uv run mypy engine/src
 
 ## Estat
 
-Complet per a la fita 1: 1 contra 1 sense apostes. Hi ha la baralla de 36 cartes, la
-jerarquia balear, `legal_actions()`, `apply_action()`, la resolució de basses i de mans i la
-puntuació d'1 punt per mà guanyada. Cobertura de branques al 100%.
+Complet per a la fita 2: 1 contra 1 amb l'escala del truc. Hi ha la baralla de 36 cartes, la
+jerarquia balear, `legal_actions()`, `apply_action()`, la resolució de basses i de mans, i la
+puntuació de la mà segons l'aposta en joc (`betting.py`, `Phase.BETTING`, `RaiseBet`/`Accept`/
+`Decline` — vegeu la decisió 010 a [docs/decisions.md](../docs/decisions.md)). Cobertura de
+branques al 100%.
 
-La propera passa és el sistema d'apostes. `Action` ja és una unió preparada per créixer i
-`PlayCard` ja porta el camp discriminant `kind`, de manera que `GameState` i les signatures
-de `legal_actions()` i `apply_action()` no s'haurien de tocar.
-Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).
+La propera passa són els envits. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).

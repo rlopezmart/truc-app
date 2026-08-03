@@ -10,6 +10,7 @@ Repartir és l'única cosa no determinista del joc, i per això viu aquí i no a
 
 from random import Random
 
+from truc_engine.betting import BetLevel
 from truc_engine.cards import DECK, Card
 from truc_engine.state import (
     CARDS_PER_HAND,
@@ -89,5 +90,9 @@ def start_hand(state: GameState, rng: Random) -> GameState:
             "tricks": (),
             "phase": Phase.PLAYING,
             "hand_winner": None,
+            "bet_level": BetLevel.NONE,
+            "pending_bet": None,
+            "bet_opener": None,
+            "last_raiser": None,
         }
     )

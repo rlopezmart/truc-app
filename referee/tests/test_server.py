@@ -237,6 +237,39 @@ def test_a_target_score_below_one_does_not_validate(client: TestClient) -> None:
             socket.receive_json()
 
 
+def test_a_declined_bet_ends_the_hand_over_the_wire(client: TestClient) -> None:
+    """Aposta cantada i no vista: la mà s'acaba i el servidor en reparteix una altra."""
+    with (
+        client.websocket_connect("/ws/taula") as first,
+        client.websocket_connect("/ws/taula") as second,
+    ):
+        _join(first, "Anna")
+        _join(second, "Bernat")
+        sockets = {0: first, 1: second}
+        views = {0: _drain_to_view(first), 1: _drain_to_view(second)}
+
+        raiser = 0 if views[0]["your_turn"] else 1
+        responder = 1 - raiser
+        sockets[raiser].send_json(
+            {"type": "player_action", "action": {"kind": "raise_bet", "level": "truc"}}
+        )
+        views = {0: _drain_to_view(first), 1: _drain_to_view(second)}
+        assert views[raiser]["phase"] == "betting"
+        assert views[raiser]["pending_bet"] == "truc"
+        assert not views[raiser]["your_turn"]
+        assert views[responder]["your_turn"]
+
+        sockets[responder].send_json({"type": "player_action", "action": {"kind": "decline"}})
+        views = {0: _drain_to_view(first), 1: _drain_to_view(second)}
+
+        # La mà s'ha acabat i el servidor ja n'ha repartit una altra tot sol.
+        assert views[0]["phase"] == "playing"
+        assert views[0]["hand_number"] == 2
+        assert views[0]["scores"][raiser] == 1
+        assert views[0]["scores"][responder] == 0
+        assert views[0]["bet_level"] == "none"
+
+
 def test_the_game_reports_what_happens_along_the_way(client: TestClient) -> None:
     with (
         client.websocket_connect("/ws/taula") as first,

@@ -11,6 +11,7 @@ from random import Random
 import pytest
 from engine.tests.conftest import seeded
 
+from truc_engine.actions import RaiseBet
 from truc_engine.deal import new_game, start_hand
 from truc_engine.rules import apply_action, legal_actions
 from truc_engine.state import (
@@ -44,6 +45,16 @@ def _check_invariants(state: GameState) -> None:
         on_table += sum(1 for played in state.current_trick if played.seat == seat)
         assert len(state.holdings[seat]) + on_table == CARDS_PER_HAND
 
+    # Hi ha una aposta pendent de resposta si i només si s'ha obert una ronda,
+    # i totes dues coses només poden passar a `Phase.BETTING`.
+    assert (state.phase is Phase.BETTING) == (state.pending_bet is not None)
+    assert (state.phase is Phase.BETTING) == (state.bet_opener is not None)
+
+    # Bloqueig d'alternança: si qui té el torn ha pujat l'últim, pujar no és
+    # una opció legal fins que l'altre ho faci.
+    if state.phase is Phase.PLAYING and state.last_raiser == state.to_act:
+        assert not any(isinstance(action, RaiseBet) for action in legal_actions(state))
+
 
 def _play_random_game(rng: Random, target_score: int) -> GameState:
     state = new_game(rng, target_score=target_score, first_leader=rng.randrange(NUM_SEATS))
@@ -69,7 +80,9 @@ def test_random_games_always_terminate_and_stay_consistent(seed: int) -> None:
     assert final.phase is Phase.GAME_OVER
     assert final.game_winner is not None
     assert final.scores[final.game_winner] >= final.target_score
-    # Amb 1 punt per mà, el perdedor no pot haver arribat a l'objectiu.
+    # Només la mà que decideix la partida pot fer pujar els punts per damunt de
+    # l'objectiu, i només els de qui la guanya: el perdedor es queda amb el que
+    # tenia abans, que ja havia de ser inferior o la partida ja hauria acabat.
     assert final.scores[1 - final.game_winner] < final.target_score
 
 
@@ -93,7 +106,9 @@ def test_many_full_length_games(target_score: int) -> None:
     for seed in range(1000):
         final = _play_random_game(seeded(seed), target_score=target_score)
         assert final.game_winner is not None
-        assert max(final.scores) == target_score
+        # Amb l'escala del truc la mà guanyadora pot pujar de llarg
+        # l'objectiu (un val tot val la puntuació sencera per si sol).
+        assert max(final.scores) >= target_score
 
 
 def test_states_survive_a_round_trip_through_validation() -> None:

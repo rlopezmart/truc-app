@@ -8,6 +8,7 @@ Aquest mòdul **no decideix mai què s'ensenya i què no**. Això ja ho ha decid
 `referee/projection.py`: aquí es pinta el que arriba, i prou (invariant 4).
 """
 
+from truc_engine.betting import BET_LEVEL_LABEL
 from truc_engine.cards import Card, Suit
 from truc_engine.state import Phase, Seat
 from truc_referee.messages import GameEvent, PlayerView
@@ -38,6 +39,22 @@ def render_scoreboard(view: PlayerView, names: tuple[str, str]) -> str:
         f"{names[0]} {view.scores[0]} - {view.scores[1]} {names[1]}"
         f"   (a {view.target_score})   mà {view.hand_number}"
     )
+
+
+def render_bet(view: PlayerView) -> str:
+    """El valor del truc en joc i, si n'hi ha, l'aposta pendent de resposta.
+
+    Qui ha de respondre ho veu com una pregunta; qui l'ha cantada, com una
+    espera: `to_act` ho diferencia sense que aquest mòdul calculi cap regla.
+    """
+    line = f"El truc va a {view.bet_value} {'punt' if view.bet_value == 1 else 'punts'}."
+    if view.pending_bet is not None:
+        level = BET_LEVEL_LABEL[view.pending_bet]
+        if view.to_act == view.seat:
+            line += f" T'han cantat {level}: {view.pending_bet_value} punts si el veus."
+        else:
+            line += f" Has cantat {level}: esperant resposta."
+    return line
 
 
 def render_tricks(view: PlayerView, names: tuple[str, str]) -> str:
@@ -92,6 +109,7 @@ def render_view(view: PlayerView, names: tuple[str, str]) -> str:
         f" TRUC BALEAR - {you}".ljust(_WIDTH),
         rule,
         render_scoreboard(view, names),
+        render_bet(view),
         "",
         render_tricks(view, names),
         "",

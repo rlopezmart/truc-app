@@ -28,8 +28,8 @@ prova amb una vista falsa mínima, sense que `ai` hagi d'importar `referee` — 
 
 - `base.py` — els `Protocol` `AgentView` i `Agent`.
 - `random_agent.py` — `RandomAgent`: tria uniformement d'entre `view.legal_actions`. No mira
-  mai de quin tipus és l'acció, així que continuarà sent vàlid quan `engine` afegeixi les
-  accions d'aposta (fita 2) sense haver-lo de tocar.
+  mai de quin tipus és l'acció, així que ja tria per igual jugar carta, cantar, veure o no
+  veure des que `engine` va afegir l'escala del truc (fita 2), sense haver-lo tocat.
 - `catalog.py` — `AGENT_CATALOG` i `build_agent(name, rng)`, perquè un client pugui triar un
   agent pel seu nom (`dummy` per ara) sense conèixer la classe.
 

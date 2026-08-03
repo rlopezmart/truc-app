@@ -31,19 +31,21 @@ uv run python -m truc_cli                          # en una altra
 
 ---
 
-## Fita 2 — El sistema d'apostes
+## Fita 2 — El sistema d'apostes ✅
 
-L'esquelet ja hi és: `Action` és una unió preparada per créixer i `PlayCard` ja porta el camp
-discriminant `kind`. Ni `GameState` ni les signatures de `legal_actions()` i `apply_action()`
-no s'haurien de tocar.
+Les signatures de `legal_actions()` i `apply_action()` no s'han tocat, tal com es preveia, però
+`GameState` sí: calen quatre camps nous (`bet_level`, `pending_bet`, `bet_opener`,
+`last_raiser`) que no tenien on viure. Les accions van ser tres, no quatre: `RaiseBet(level=...)`,
+`Accept` i `Decline` — «cantar truc» i «pujar a retruc» són la mateixa transició en graons
+diferents de la mateixa escala, vegeu la decisió 010.
 
-- [ ] Especificar l'escala del truc a [game-rules.md](game-rules.md): qui pot cantar i quan, i
+- [x] Especificar l'escala del truc a [game-rules.md](game-rules.md): qui pot cantar i quan, i
       quants punts val cada nivell tant si s'accepta com si es rebutja
-- [ ] Afegir els termes nous al [glossari](glossary.md)
-- [ ] `engine`: accions `CallTruc`, `Accept`, `Decline` i `RaiseBet`
-- [ ] `engine`: puntuació de la mà segons l'aposta en joc, en lloc d'1 punt fix
-- [ ] `referee`: que la projecció ensenyi l'aposta en curs
-- [ ] `cli`: oferir el truc a banda de les cartes
+- [x] Afegir els termes nous al [glossari](glossary.md)
+- [x] `engine`: accions `RaiseBet`, `Accept` i `Decline`, i `Phase.BETTING` (decisió 010)
+- [x] `engine`: puntuació de la mà segons l'aposta en joc, en lloc d'1 punt fix
+- [x] `referee`: que la projecció ensenyi l'aposta en curs
+- [x] `cli`: oferir el truc a banda de les cartes
 
 ## Fita 3 — Jugar-hi contra la màquina
 

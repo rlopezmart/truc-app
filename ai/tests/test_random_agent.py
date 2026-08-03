@@ -10,7 +10,8 @@ from random import Random
 import pytest
 
 from truc_ai.random_agent import RandomAgent
-from truc_engine.actions import Action, PlayCard
+from truc_engine.actions import Accept, Action, Decline, PlayCard, RaiseBet
+from truc_engine.betting import BetLevel
 from truc_engine.cards import Card, Rank, Suit
 from truc_engine.state import Phase, PlayedCard, Seat, Trick
 
@@ -36,6 +37,10 @@ class _FakeView:
     leader: Seat = 0
     to_act: Seat = 0
     phase: Phase = Phase.PLAYING
+    bet_level: BetLevel = BetLevel.NONE
+    pending_bet: BetLevel | None = None
+    bet_value: int = 1
+    pending_bet_value: int | None = None
     your_turn: bool = True
     hand_winner: Seat | None = None
     game_winner: Seat | None = None
@@ -46,6 +51,15 @@ _LEGAL = (
     PlayCard(card=_TRES_COPES),
     PlayCard(card=_QUATRE_ESPASES),
 )
+
+_LEGAL_WITH_A_BET = (
+    PlayCard(card=_ONZE_BASTOS),
+    PlayCard(card=_TRES_COPES),
+    PlayCard(card=_QUATRE_ESPASES),
+    RaiseBet(level=BetLevel.TRUC),
+)
+
+_LEGAL_BETTING_RESPONSE = (Accept(), Decline(), RaiseBet(level=BetLevel.RETRUC))
 
 
 @pytest.mark.parametrize("seed", range(20))
@@ -66,3 +80,25 @@ def test_an_empty_choice_of_actions_is_an_error() -> None:
     agent = RandomAgent(Random(0))
     with pytest.raises(ValueError, match="torn"):
         agent.choose_action(_FakeView(legal_actions=()))
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_the_agent_can_also_choose_to_raise_the_bet(seed: int) -> None:
+    """No mira mai el `kind`: també pot triar cantar en lloc de jugar carta."""
+    agent = RandomAgent(Random(seed))
+    action = agent.choose_action(_FakeView(legal_actions=_LEGAL_WITH_A_BET))
+    assert action in _LEGAL_WITH_A_BET
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_the_agent_can_respond_to_a_pending_bet(seed: int) -> None:
+    agent = RandomAgent(Random(seed))
+    view = _FakeView(
+        legal_actions=_LEGAL_BETTING_RESPONSE,
+        phase=Phase.BETTING,
+        pending_bet=BetLevel.TRUC,
+        bet_value=1,
+        pending_bet_value=3,
+    )
+    action = agent.choose_action(view)
+    assert action in _LEGAL_BETTING_RESPONSE

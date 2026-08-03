@@ -158,3 +158,37 @@ abans, no hi ha cap altra banda raonable de decidir un conflicte.
 
 **Quan revisar-ho:** quan hi hagi lobby (fora de `gateway`, decisió 003) i calgui negociar les
 opcions de partida abans de crear-la.
+
+---
+
+## 010 — La ronda d'apostes és una `Phase`, i `RaiseBet` porta el graó
+
+**Decisió:** afegir `Phase.BETTING` a `engine.state.Phase` en lloc de codificar la ronda
+d'apostes dins de `Phase.PLAYING` amb un camp a part. I fer servir una sola acció `RaiseBet(level=...)`
+per pujar l'aposta, tant per obrir l'escala com per contrapujar, en lloc de les quatre que
+apuntava el ROADMAP (`CallTruc`, `Accept`, `Decline`, `RaiseBet`).
+
+**Per què:** «cantar truc» i «pujar a retruc» són la mateixa transició —passar `pending_bet`
+al graó següent i canviar el torn de decisió— en graons diferents de la mateixa escala.
+Separar-ho en `CallTruc` i `RaiseBet` hauria duplicat aquesta transició en dos camins de codi
+gairebé idèntics. Portar `level` explícit al missatge —sempre `next_bet()` del graó en
+joc— fa que el protocol s'entengui sense recalcular regles al client, i que `apply_action()`
+rebutgi tot sol una acció construïda sobre una vista antiga (la comprovació `action in
+legal_actions(state)` ja ho cobreix).
+
+Fer-ho amb una `Phase` pròpia, en lloc d'un booleà o un camp opcional sobre `Phase.PLAYING`,
+manté `legal_actions()` com un simple `if phase is ...` per branca, i deixa que
+`referee.projection.your_turn` es continuï calculant amb una comprovació de fase, ara sobre
+`ACTIVE_PHASES = {PLAYING, BETTING}` en lloc d'una sola fase.
+
+**Renúncia:** `Phase` és part del protocol servit per `PlayerView.phase`, i els missatges són
+`extra="forbid"`: afegir-hi un membre és un canvi trencador per a qualsevol client que encara
+no el conegui (el `cli` d'aquest mateix repositori n'és el primer a actualitzar-se). El ROADMAP
+de la fita 2 assumia que `GameState` no calia tocar-lo; això només era cert per a les
+*signatures* de `legal_actions()`/`apply_action()`, no pel contingut de l'estat: calen quatre
+camps nous (`bet_level`, `pending_bet`, `bet_opener`, `last_raiser`) que `deal.start_hand()`
+ha de reinicialitzar a cada mà.
+
+**Quan revisar-ho:** a la fita 4, quan arribin els envits. Si acaben necessitant el seu propi
+enclavament de torn, caldrà decidir si hi entren com una altra `Phase` o si BETTING es
+generalitza per cobrir totes dues coses.
