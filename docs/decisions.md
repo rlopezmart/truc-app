@@ -116,3 +116,45 @@ escriure el carregador, en lloc de només posar-hi un fitxer.
 
 **Quan revisar-ho:** quan hi hagi una segona variant de debò (Truc Valencià, posem-hi).
 Aleshores el carregador viu fora d'`engine` i la jerarquia entra per paràmetre.
+
+---
+
+## 008 — L'agent decideix, el client parla
+
+**Decisió:** `ai` és lògica de decisió pura; qui parla pel WebSocket és `cli`. L'agent tria
+d'entre `AgentView.legal_actions`, un `Protocol` estructural que `truc_referee.PlayerView`
+compleix sense que `ai` l'hagi d'importar.
+
+**Per què:** l'invariant 2 posa `engine` a la base del DAG i prohibeix que hi importi res del
+projecte, però no diu res de si `ai` pot importar `referee`. Fer-ho igualment lligaria
+l'agent a un client de xarxa concret just quan encara no en necessita cap: el `cli` ja obre
+la connexió i ja sap distingir la vista pròpia. Amb un `Protocol` estructural, `ai` es queda
+important només `engine` i guanya una aresta nova al graf, `cli` → `ai`, que segueix sent un
+DAG.
+
+**Renúncia:** l'agent encara no és literalment un client de WebSocket. Si el `referee` ha
+d'asseure agents pel seu compte (per exemple, per jugar en absència d'un humà), caldrà una
+peça addicional que faci de pont entre `Agent` i el protocol.
+
+**Quan revisar-ho:** a la fita 3, si el `referee` ha de poder seure un agent sense passar pel
+`cli`.
+
+---
+
+## 009 — La puntuació objectiu la fixa qui crea la partida
+
+**Decisió:** `JoinGame` porta un camp opcional `target_score`. Es té en compte només quan
+`game_id` encara no existeix; si la partida ja hi és, s'ignora.
+
+**Per què:** la puntuació objectiu és una propietat de la partida, no del servidor. Fixar-la
+amb una variable d'entorn o un paràmetre de `create_app` obligaria a reiniciar el servidor
+per canviar-la, i totes les partides que hi visquessin a sobre haurien de compartir el mateix
+valor. Passar-la pel protocol la deixa triar a qui obre la taula, com qualsevol altra opció
+de partida, sense tocar el servidor.
+
+**Renúncia:** el segon jugador no pot triar una puntuació diferent de la que ja ha fixat el
+primer; si ho intenta, se l'ignora en silenci. Amb dos seients i cap lobby que ho negociï
+abans, no hi ha cap altra banda raonable de decidir un conflicte.
+
+**Quan revisar-ho:** quan hi hagi lobby (fora de `gateway`, decisió 003) i calgui negociar les
+opcions de partida abans de crear-la.

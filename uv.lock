@@ -934,6 +934,7 @@ name = "truc-cli"
 version = "0.1.0"
 source = { editable = "cli" }
 dependencies = [
+    { name = "truc-ai" },
     { name = "truc-engine" },
     { name = "truc-referee" },
     { name = "websockets" },
@@ -941,6 +942,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "truc-ai", editable = "ai" },
     { name = "truc-engine", editable = "engine" },
     { name = "truc-referee", editable = "referee" },
     { name = "websockets", specifier = ">=14.0" },

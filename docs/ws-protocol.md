@@ -18,7 +18,7 @@ La partida es crea sola quan el primer jugador s'hi connecta. Els seients es rep
 
 | Missatge | `type` | Contingut | Notes |
 |---|---|---|---|
-| `JoinGame` | `join_game` | `game_id`, `player_name` (opcional) | **Ha de ser el primer missatge.** Qualsevol altra cosa es rebutja i es tanca la connexió |
+| `JoinGame` | `join_game` | `game_id`, `player_name` (opcional), `target_score` (opcional, ≥ 1) | **Ha de ser el primer missatge.** Qualsevol altra cosa es rebutja i es tanca la connexió |
 | `PlayerAction` | `player_action` | `action` | Ha de ser una de les de `PlayerView.legal_actions` |
 
 `action` és una unió discriminada per `kind`. De moment només hi ha `play_card`:
@@ -26,6 +26,11 @@ La partida es crea sola quan el primer jugador s'hi connecta. Els seients es rep
 ```json
 {"type": "player_action", "action": {"kind": "play_card", "card": {"rank": 11, "suit": "bastos"}}}
 ```
+
+`target_score` només es té en compte quan `game_id` encara no existeix: el fixa qui crea
+la partida. Si la partida ja hi és (per exemple, el segon jugador que hi seu), el valor
+s'ignora. Un `target_score` inferior a 1 no valida i la connexió es tanca sense cap resposta,
+igual que qualsevol altre `JoinGame` mal format.
 
 ## Direcció servidor → client
 

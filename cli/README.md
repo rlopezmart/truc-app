@@ -13,7 +13,18 @@ uv run uvicorn truc_referee.server:app --reload    # el servidor
 uv run python -m truc_cli                          # el client
 ```
 
-Opcions: `--url`, `--game-id` i `--names NOM1 NOM2`.
+Opcions: `--url`, `--game-id`, `--names NOM1 NOM2`, `--target-score` i, per seure una màquina,
+`--player1`/`--player2` (`human` per defecte; el catàleg d'`ai` en dona la resta, `dummy` per
+ara). `--seed` fixa l'atzar dels agents, per repetir una partida contra la màquina.
+
+```bash
+uv run python -m truc_cli --player2 dummy --target-score 4                    # contra la màquina
+uv run python -m truc_cli --player1 dummy --player2 dummy --seed 7            # màquina contra màquina
+```
+
+Sense cap humà a taula no es demana res per teclat: les jugades s'expliquen soles amb els
+esdeveniments que ja envia el servidor. Amb un sol humà, tampoc surt la pantalla de relleu
+— només té sentit quan hi ha dues persones compartint terminal.
 
 ## Per què obre dues connexions
 
@@ -21,20 +32,21 @@ Una per seient. Podria semblar més senzill obrir-ne una de sola i portar els do
 
 Amb dues connexions, **cada seient rep del servidor la seva vista ja censurada** i el client no amaga mai res: només tria quina de les dues pinta. La censura continua sent responsabilitat exclusiva de `referee/projection.py` (invariant 4 de [CLAUDE.md](../CLAUDE.md)).
 
-Entre torn i torn hi ha una pantalla de relleu que neteja el terminal i espera un Enter, perquè el jugador que entra no vegi la mà de qui surt.
+Entre torn i torn de dos humans hi ha una pantalla de relleu que neteja el terminal i espera un Enter, perquè el jugador que entra no vegi la mà de qui surt. Si algun seient és una màquina, aquesta pantalla no surt: no té sentit fer prémer Enter a ningú per un torn que no és seu.
 
 ## Què hi ha i què no
 
 - `render.py` — funcions **pures** de `PlayerView` cap a text. Sense connexions, sense teclat i sense estat: es proven senceres sense aixecar el servidor.
-- `main.py` — les connexions, el bucle de la partida i el relleu de pantalla.
+- `main.py` — les connexions, el bucle de la partida, qui seu a cada seient (humà o agent) i el relleu de pantalla.
 
-El client **no aplica cap regla**. Les opcions que ofereix surten sempre de `PlayerView.legal_actions`, que ve del servidor; aquí no es calcula mai si una jugada val.
+El client **no aplica cap regla**. Les opcions que ofereix surten sempre de `PlayerView.legal_actions`, que ve del servidor; aquí no es calcula mai si una jugada val. Quan un seient és una màquina, qui hi seu és un `truc_ai.Agent`: `PlayerView` en compleix el `Protocol AgentView` per estructura, sense que `ai` hagi d'importar aquest paquet ni `referee` (decisió 008 de [docs/decisions.md](../docs/decisions.md)).
 
 De `truc-engine` només se n'agafen els tipus del domini (`Card`, `Suit`, `Phase`) per pintar-los. No s'hi criden ni `legal_actions()` ni `apply_action()`.
 
 ## Abast
 
-Fita 1: 1 contra 1, només humans, sense apostes. Qui guanya la mà suma 1 punt.
+Fita 1 (1 contra 1, sense apostes) més la seva ampliació de la fita 3: qualsevol dels dos
+seients pot ser un humà o un agent del catàleg d'`ai`. Qui guanya la mà suma 1 punt.
 
 Quan hi hagi el sistema d'apostes, `choose_card()` haurà de separar les accions per `kind` i oferir el truc a part de les cartes.
 
