@@ -1,0 +1,180 @@
+"""Proves del dibuix de la taula.
+
+Són funcions pures, així que no cal ni servidor ni connexió. La prova que més
+importa és la darrera: el que es pinta no pot contenir res que no vingui de la
+vista, perquè la vista ja arriba censurada.
+"""
+
+import re
+
+from truc_cli import render
+from truc_engine.actions import PlayCard
+from truc_engine.cards import Card, Rank, Suit
+from truc_engine.state import Phase, PlayedCard, Trick
+from truc_referee.messages import EventKind, GameEvent, PlayerView
+
+_NAMES = ("Anna", "Bernat")
+
+_ONZE_BASTOS = Card(rank=Rank.ONZE, suit=Suit.BASTOS)
+_DEU_OROS = Card(rank=Rank.DEU, suit=Suit.OROS)
+_TRES_COPES = Card(rank=Rank.TRES, suit=Suit.COPES)
+_QUATRE_ESPASES = Card(rank=Rank.QUATRE, suit=Suit.ESPASES)
+
+
+def _view(
+    *,
+    seat: int = 0,
+    holding: tuple[Card, ...] = (_ONZE_BASTOS, _TRES_COPES),
+    current_trick: tuple[PlayedCard, ...] = (),
+    tricks: tuple[Trick, ...] = (),
+    your_turn: bool = True,
+    phase: Phase = Phase.PLAYING,
+    scores: tuple[int, int] = (3, 5),
+    game_winner: int | None = None,
+) -> PlayerView:
+    return PlayerView(
+        game_id="taula",
+        seat=seat,
+        holding=holding,
+        opponent_card_count=2,
+        current_trick=current_trick,
+        tricks=tricks,
+        scores=scores,
+        target_score=24,
+        hand_number=7,
+        hand_leader=0,
+        leader=0,
+        to_act=seat if your_turn else 1 - seat,
+        phase=phase,
+        your_turn=your_turn,
+        legal_actions=tuple(PlayCard(card=card) for card in holding) if your_turn else (),
+        hand_winner=None,
+        game_winner=game_winner,
+    )
+
+
+def _view_with_opponent(count: int) -> PlayerView:
+    return _view().model_copy(update={"opponent_card_count": count})
+
+
+def test_a_card_renders_short_and_long() -> None:
+    assert render.render_card(_ONZE_BASTOS) == "11b"
+    assert render.render_card_long(_ONZE_BASTOS) == "11 de bastos"
+    assert render.render_card(_DEU_OROS) == "10o"
+    assert render.render_card_long(_QUATRE_ESPASES) == "4 d'espases"
+
+
+def test_the_scoreboard_shows_both_names_and_the_target() -> None:
+    line = render.render_scoreboard(_view(), _NAMES)
+    assert "Anna 3 - 5 Bernat" in line
+    assert "a 24" in line
+    assert "mà 7" in line
+
+
+def test_an_empty_hand_says_so_rather_than_showing_nothing() -> None:
+    assert "cap bassa" in render.render_tricks(_view(), _NAMES)
+    assert "res encara" in render.render_current_trick(_view(), _NAMES)
+    assert "cap carta" in render.render_holding(_view(holding=()))
+
+
+def test_resolved_tricks_name_their_winner() -> None:
+    tricks = (
+        Trick(
+            played=(
+                PlayedCard(seat=0, card=_ONZE_BASTOS),
+                PlayedCard(seat=1, card=_QUATRE_ESPASES),
+            ),
+            winner=0,
+        ),
+    )
+    text = render.render_tricks(_view(tricks=tricks), _NAMES)
+    assert "Bassa 1" in text
+    assert "guanya Anna" in text
+
+
+def test_a_tied_trick_is_shown_as_a_tie() -> None:
+    tricks = (
+        Trick(
+            played=(
+                PlayedCard(seat=0, card=_TRES_COPES),
+                PlayedCard(seat=1, card=Card(rank=Rank.TRES, suit=Suit.OROS)),
+            ),
+            winner=None,
+        ),
+    )
+    assert "empat" in render.render_tricks(_view(tricks=tricks), _NAMES)
+
+
+def test_the_current_trick_shows_who_played_what() -> None:
+    trick = (PlayedCard(seat=1, card=_DEU_OROS),)
+    text = render.render_current_trick(_view(current_trick=trick), _NAMES)
+    assert "Bernat" in text
+    assert "10 d'oros" in text
+
+
+def test_the_opponent_card_count_agrees_in_number() -> None:
+    assert render.render_opponent(_view_with_opponent(0)) == "A l'altra banda: cap carta."
+    assert render.render_opponent(_view_with_opponent(1)) == "A l'altra banda: 1 carta."
+    assert render.render_opponent(_view_with_opponent(3)) == "A l'altra banda: 3 cartes."
+
+
+def test_your_cards_are_numbered_for_picking() -> None:
+    text = render.render_holding(_view())
+    assert "[1] 11 de bastos" in text
+    assert "[2] 3 de copes" in text
+
+
+def test_the_whole_screen_names_the_player_looking_at_it() -> None:
+    screen = render.render_view(_view(seat=1), _NAMES)
+    assert "Bernat" in screen
+    assert "TRUC BALEAR" in screen
+
+
+def test_the_handover_screen_names_who_is_next() -> None:
+    text = render.render_handover("Bernat")
+    assert "Bernat" in text
+    assert "Enter" in text
+
+
+def test_an_event_is_shown_as_the_server_worded_it() -> None:
+    event = GameEvent(kind=EventKind.CARD_PLAYED, seat=0, message="Anna juga 11 de bastos.")
+    assert "Anna juga 11 de bastos." in render.render_event(event)
+
+
+def test_the_result_announces_the_winner() -> None:
+    view = _view(phase=Phase.GAME_OVER, game_winner=1, scores=(20, 24))
+    text = render.render_result(view, _NAMES)
+    assert "Guanya Bernat" in text
+    assert "20 - 24" in text
+
+
+def test_a_game_is_only_over_in_the_game_over_phase() -> None:
+    assert not render.is_over(_view())
+    assert render.is_over(_view(phase=Phase.GAME_OVER))
+
+
+def test_whose_turn_finds_the_seat_that_can_act() -> None:
+    views = {0: _view(seat=0, your_turn=False), 1: _view(seat=1, your_turn=True)}
+    assert render.whose_turn(views) == 1
+
+
+def test_whose_turn_is_none_when_nobody_can_act() -> None:
+    views = {0: _view(seat=0, your_turn=False), 1: _view(seat=1, your_turn=False)}
+    assert render.whose_turn(views) is None
+
+
+def test_the_screen_never_shows_a_card_that_is_not_in_the_view() -> None:
+    """El client no pot inventar-se cartes: només pinta el que li han donat."""
+    view = _view(holding=(_ONZE_BASTOS,), current_trick=(PlayedCard(seat=1, card=_DEU_OROS),))
+    screen = render.render_view(view, _NAMES)
+
+    visible = {_ONZE_BASTOS, _DEU_OROS}
+    for rank in Rank:
+        for suit in Suit:
+            card = Card(rank=rank, suit=suit)
+            if card in visible:
+                continue
+            # Amb frontera de paraula: «1 de bastos» és dins d'«11 de bastos»
+            # i una cerca de subcadena donaria un fals positiu.
+            pattern = rf"\b{re.escape(render.render_card_long(card))}"
+            assert not re.search(pattern, screen), f"la pantalla ensenya {card}"

@@ -8,19 +8,21 @@ dependencies = [
     "truc-referee",
     "truc-ai",
     "truc-sim",
+    "truc-cli",
 ]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["engine", "referee", "ai", "sim"]
+members = ["engine", "referee", "ai", "sim", "cli"]
 
 [tool.uv.sources]
 truc-engine = { workspace = true }
 truc-referee = { workspace = true }
 truc-ai = { workspace = true }
 truc-sim = { workspace = true }
+truc-cli = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -39,7 +41,7 @@ dev = [
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-testpaths = ["engine/tests", "referee/tests", "ai/tests", "sim/tests"]
+testpaths = ["engine/tests", "referee/tests", "ai/tests", "sim/tests", "cli/tests"]
 addopts = [
     "-ra",
     "--strict-markers",
@@ -78,7 +80,7 @@ exclude_lines = [
 [tool.ruff]
 target-version = "py313"
 line-length = 100
-src = ["engine/src", "referee/src", "ai/src", "sim/src"]
+src = ["engine/src", "referee/src", "ai/src", "sim/src", "cli/src"]
 
 [tool.ruff.lint]
 select = [
@@ -99,7 +101,7 @@ select = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["truc_engine", "truc_referee", "truc_ai", "truc_sim"]
+known-first-party = ["truc_engine", "truc_referee", "truc_ai", "truc_sim", "truc_cli"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
@@ -111,11 +113,13 @@ ban-relative-imports = "all"
 "truc_referee".msg = "Invariant 2: `engine` no pot importar res del projecte."
 "truc_ai".msg = "Invariant 2: `engine` no pot importar res del projecte."
 "truc_sim".msg = "Invariant 2: `engine` no pot importar res del projecte."
+"truc_cli".msg = "Invariant 2: `engine` no pot importar res del projecte."
 
 [tool.ruff.lint.per-file-ignores]
 "referee/**" = ["TID251"]
 "ai/**" = ["TID251"]
 "sim/**" = ["TID251"]
+"cli/**" = ["TID251"]
 
 # --------------------------------------------------------------------------
 # Tipus
@@ -129,18 +133,19 @@ files = [
     "referee/src", "referee/tests",
     "ai/src", "ai/tests",
     "sim/src", "sim/tests",
+    "cli/src", "cli/tests",
 ]
 warn_unreachable = true
 enable_error_code = ["redundant-expr", "truthy-bool", "ignore-without-code"]
 
-# Com que els quatre paquets tenen directoris `tests/` germans, hi haurà fitxers
+# Com que tots els paquets tenen directoris `tests/` germans, hi haurà fitxers
 # de prova amb el mateix nom (`test_package.py`) i mypy els veuria com un mòdul
 # duplicat. mypy tria l'arrel més llarga de `mypy_path` que encaixi amb cada
 # fitxer: els `src/` donen `truc_engine`, `truc_referee`... i la resta cau a
 # l'arrel del repositori, de manera que les proves són `engine.tests.test_...`,
 # que sí que és únic. Sense això caldria inventar noms de fitxer irrepetibles.
 explicit_package_bases = true
-mypy_path = "engine/src:referee/src:ai/src:sim/src:."
+mypy_path = "engine/src:referee/src:ai/src:sim/src:cli/src:."
 
 # `engine` no admet cap escapatòria: és Python pur amb Pydantic com a única
 # dependència, així que tot ha de tenir tipus resolubles.

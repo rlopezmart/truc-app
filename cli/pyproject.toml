@@ -1,0 +1,27 @@
+[project]
+name = "truc-cli"
+version = "0.1.0"
+description = "Client de terminal per jugar al Truc Balear"
+requires-python = ">=3.13"
+
+# De `truc-referee` en surten els models del protocol, que en són la font de
+# veritat. De `truc-engine` només se n'agafen els **tipus** del domini (`Card`,
+# `Suit`, `Phase`) per pintar-los: el client no crida mai `legal_actions()` ni
+# `apply_action()`, perquè no aplica regles ni filtra res. Només ensenya la
+# vista que ja li arriba censurada (invariant 4).
+dependencies = [
+    "truc-referee",
+    "truc-engine",
+    "websockets>=14.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/truc_cli"]
+
+[tool.uv.sources]
+truc-referee = { workspace = true }
+truc-engine = { workspace = true }

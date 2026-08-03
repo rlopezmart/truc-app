@@ -74,4 +74,4 @@ def test_trick_winner_is_optional_to_allow_ties() -> None:
 def test_play_card_carries_its_discriminator() -> None:
     action = PlayCard(card=_AS_ESPASES)
     assert action.kind == "play_card"
-    assert str(action) == "juga 1 de espases"
+    assert str(action) == "juga 1 d'espases"

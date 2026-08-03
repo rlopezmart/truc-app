@@ -54,7 +54,9 @@ class Card(BaseModel):
     suit: Suit
 
     def __str__(self) -> str:
-        return f"{self.rank.value} de {self.suit.value}"
+        # «de» s'apostrofa davant de vocal: d'oros, d'espases, però de copes.
+        article = "d'" if self.suit.value[0] in "aeiou" else "de "
+        return f"{self.rank.value} {article}{self.suit.value}"
 
 
 DECK: Final[tuple[Card, ...]] = tuple(Card(rank=rank, suit=suit) for suit in Suit for rank in Rank)
