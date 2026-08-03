@@ -7,15 +7,32 @@ mòduls es consideren detall d'implementació.
 
 from truc_engine.actions import AcceptTruc, Action, DeclineTruc, PlayCard, RaiseTruc
 from truc_engine.betting import (
+    ENVIT_LADDER,
+    ENVIT_LEVEL_LABEL,
+    ENVIT_POINTS,
     TRUC_LADDER,
     TRUC_LEVEL_LABEL,
     TRUC_POINTS,
+    EnvitLevel,
     TrucLevel,
+    declined_envit_level,
+    envit_raises,
+    envit_value,
     next_truc,
     truc_value,
 )
 from truc_engine.cards import DECK, Card, Rank, Suit
 from truc_engine.deal import new_game, start_hand
+from truc_engine.envit import (
+    ENVIT_VALUE,
+    MATCHES_ALL,
+    PAIR_INDEXES,
+    EnvitPair,
+    best_envit,
+    lliga,
+    minimal_winning_pair,
+    pair_value,
+)
 from truc_engine.errors import IllegalActionError
 from truc_engine.hierarchy import HIERARCHY, strength
 from truc_engine.rules import apply_action, legal_actions
@@ -42,8 +59,14 @@ __all__ = [
     "CARDS_PER_HAND",
     "DECK",
     "DEFAULT_TARGET_SCORE",
+    "ENVIT_LADDER",
+    "ENVIT_LEVEL_LABEL",
+    "ENVIT_POINTS",
+    "ENVIT_VALUE",
     "HIERARCHY",
+    "MATCHES_ALL",
     "NUM_SEATS",
+    "PAIR_INDEXES",
     "TRICKS_PER_HAND",
     "TRUC_LADDER",
     "TRUC_LEVEL_LABEL",
@@ -52,6 +75,8 @@ __all__ = [
     "Action",
     "Card",
     "DeclineTruc",
+    "EnvitLevel",
+    "EnvitPair",
     "GameState",
     "IllegalActionError",
     "Phase",
@@ -65,11 +90,18 @@ __all__ = [
     "TrucLevel",
     "__version__",
     "apply_action",
+    "best_envit",
+    "declined_envit_level",
+    "envit_raises",
+    "envit_value",
     "hand_winner",
     "legal_actions",
+    "lliga",
+    "minimal_winning_pair",
     "new_game",
     "next_truc",
     "opponent",
+    "pair_value",
     "resolve_trick",
     "start_hand",
     "strength",
