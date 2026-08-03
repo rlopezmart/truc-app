@@ -10,8 +10,8 @@ from collections.abc import Sequence
 import pytest
 
 from truc_cli import main as cli_main
-from truc_engine.actions import Accept, Action, Decline, PlayCard, RaiseBet
-from truc_engine.betting import BetLevel
+from truc_engine.actions import AcceptTruc, Action, DeclineTruc, PlayCard, RaiseTruc
+from truc_engine.betting import TrucLevel
 from truc_engine.cards import Card, Rank, Suit
 from truc_engine.state import Phase
 from truc_referee.messages import PlayerView
@@ -24,7 +24,7 @@ def _view(
     *,
     legal_actions: tuple[Action, ...],
     phase: Phase = Phase.PLAYING,
-    pending_bet: BetLevel | None = None,
+    pending_truc: TrucLevel | None = None,
 ) -> PlayerView:
     return PlayerView(
         game_id="taula",
@@ -40,13 +40,13 @@ def _view(
         leader=0,
         to_act=0,
         phase=phase,
-        bet_level=BetLevel.NONE,
-        pending_bet=pending_bet,
-        bet_value=1,
-        pending_bet_value=None if pending_bet is None else 3,
+        truc_level=TrucLevel.NONE,
+        pending_truc=pending_truc,
+        truc_value=1,
+        pending_truc_value=None if pending_truc is None else 3,
         your_turn=True,
         legal_actions=legal_actions,
-        hand_winner=None,
+        truc_winner=None,
         game_winner=None,
     )
 
@@ -69,31 +69,31 @@ def test_a_number_picks_the_matching_card(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_the_letter_t_raises_the_bet_while_playing(monkeypatch: pytest.MonkeyPatch) -> None:
-    legal = (PlayCard(card=_ONZE_BASTOS), RaiseBet(level=BetLevel.TRUC))
+    legal = (PlayCard(card=_ONZE_BASTOS), RaiseTruc(level=TrucLevel.TRUC))
     action = _choose(monkeypatch, ["t"], _view(legal_actions=legal))
-    assert action == RaiseBet(level=BetLevel.TRUC)
+    assert action == RaiseTruc(level=TrucLevel.TRUC)
 
 
 def test_the_letter_r_raises_the_bet_while_responding(monkeypatch: pytest.MonkeyPatch) -> None:
-    legal = (Accept(), Decline(), RaiseBet(level=BetLevel.RETRUC))
-    view = _view(legal_actions=legal, phase=Phase.BETTING, pending_bet=BetLevel.TRUC)
+    legal = (AcceptTruc(), DeclineTruc(), RaiseTruc(level=TrucLevel.RETRUC))
+    view = _view(legal_actions=legal, phase=Phase.TRUC_BETTING, pending_truc=TrucLevel.TRUC)
     action = _choose(monkeypatch, ["r"], view)
-    assert action == RaiseBet(level=BetLevel.RETRUC)
+    assert action == RaiseTruc(level=TrucLevel.RETRUC)
 
 
 def test_v_and_n_accept_or_decline(monkeypatch: pytest.MonkeyPatch) -> None:
-    legal = (Accept(), Decline())
-    view = _view(legal_actions=legal, phase=Phase.BETTING, pending_bet=BetLevel.TRUC)
-    assert _choose(monkeypatch, ["v"], view) == Accept()
-    assert _choose(monkeypatch, ["n"], view) == Decline()
+    legal = (AcceptTruc(), DeclineTruc())
+    view = _view(legal_actions=legal, phase=Phase.TRUC_BETTING, pending_truc=TrucLevel.TRUC)
+    assert _choose(monkeypatch, ["v"], view) == AcceptTruc()
+    assert _choose(monkeypatch, ["n"], view) == DeclineTruc()
 
 
 def test_an_unavailable_letter_is_rejected_and_asks_again(monkeypatch: pytest.MonkeyPatch) -> None:
     """`r` no és cap opció aquí: no hi ha cap pujada legal amb l'aposta a val tot."""
-    legal = (Accept(), Decline())
-    view = _view(legal_actions=legal, phase=Phase.BETTING, pending_bet=BetLevel.VAL_TOT)
+    legal = (AcceptTruc(), DeclineTruc())
+    view = _view(legal_actions=legal, phase=Phase.TRUC_BETTING, pending_truc=TrucLevel.VAL_TOT)
     action = _choose(monkeypatch, ["r", "v"], view)
-    assert action == Accept()
+    assert action == AcceptTruc()
 
 
 def test_invalid_input_is_rejected_and_asks_again(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -103,6 +103,6 @@ def test_invalid_input_is_rejected_and_asks_again(monkeypatch: pytest.MonkeyPatc
 
 
 def test_the_answer_is_case_insensitive(monkeypatch: pytest.MonkeyPatch) -> None:
-    legal = (PlayCard(card=_ONZE_BASTOS), RaiseBet(level=BetLevel.TRUC))
+    legal = (PlayCard(card=_ONZE_BASTOS), RaiseTruc(level=TrucLevel.TRUC))
     action = _choose(monkeypatch, ["T"], _view(legal_actions=legal))
-    assert action == RaiseBet(level=BetLevel.TRUC)
+    assert action == RaiseTruc(level=TrucLevel.TRUC)

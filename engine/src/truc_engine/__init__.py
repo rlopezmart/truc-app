@@ -5,14 +5,14 @@ i sense aleatorietat pròpia. Aquest mòdul reexporta l'API pública; la resta d
 mòduls es consideren detall d'implementació.
 """
 
-from truc_engine.actions import Accept, Action, Decline, PlayCard, RaiseBet
+from truc_engine.actions import AcceptTruc, Action, DeclineTruc, PlayCard, RaiseTruc
 from truc_engine.betting import (
-    BET_LADDER,
-    BET_LEVEL_LABEL,
-    BET_POINTS,
-    BetLevel,
-    bet_value,
-    next_bet,
+    TRUC_LADDER,
+    TRUC_LEVEL_LABEL,
+    TRUC_POINTS,
+    TrucLevel,
+    next_truc,
+    truc_value,
 )
 from truc_engine.cards import DECK, Card, Rank, Suit
 from truc_engine.deal import new_game, start_hand
@@ -39,40 +39,40 @@ __version__ = "0.1.0"
 
 __all__ = [
     "ACTIVE_PHASES",
-    "BET_LADDER",
-    "BET_LEVEL_LABEL",
-    "BET_POINTS",
     "CARDS_PER_HAND",
     "DECK",
     "DEFAULT_TARGET_SCORE",
     "HIERARCHY",
     "NUM_SEATS",
     "TRICKS_PER_HAND",
-    "Accept",
+    "TRUC_LADDER",
+    "TRUC_LEVEL_LABEL",
+    "TRUC_POINTS",
+    "AcceptTruc",
     "Action",
-    "BetLevel",
     "Card",
-    "Decline",
+    "DeclineTruc",
     "GameState",
     "IllegalActionError",
     "Phase",
     "PlayCard",
     "PlayedCard",
-    "RaiseBet",
+    "RaiseTruc",
     "Rank",
     "Seat",
     "Suit",
     "Trick",
+    "TrucLevel",
     "__version__",
     "apply_action",
-    "bet_value",
     "hand_winner",
     "legal_actions",
     "new_game",
-    "next_bet",
+    "next_truc",
     "opponent",
     "resolve_trick",
     "start_hand",
     "strength",
     "trick_results",
+    "truc_value",
 ]

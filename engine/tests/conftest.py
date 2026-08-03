@@ -2,7 +2,7 @@
 
 from random import Random
 
-from truc_engine.betting import BetLevel
+from truc_engine.betting import TrucLevel
 from truc_engine.cards import Card, Rank, Suit
 from truc_engine.state import DEFAULT_TARGET_SCORE, GameState, Phase, Seat
 
@@ -21,17 +21,17 @@ def make_state(
     scores: tuple[int, int] = (0, 0),
     target_score: int = DEFAULT_TARGET_SCORE,
     phase: Phase = Phase.PLAYING,
-    bet_level: BetLevel = BetLevel.NONE,
-    pending_bet: BetLevel | None = None,
-    bet_opener: Seat | None = None,
-    last_raiser: Seat | None = None,
+    truc_level: TrucLevel = TrucLevel.NONE,
+    pending_truc: TrucLevel | None = None,
+    truc_opener: Seat | None = None,
+    last_truc_raiser: Seat | None = None,
 ) -> GameState:
     """Un estat al començament d'una mà, amb les cartes que digui la prova.
 
     Permet muntar situacions concretes sense dependre de cap llavor. Per
     defecte comença i juga el seient de `hand_leader`, sense cap aposta en
-    joc. Els paràmetres d'aposta permeten muntar una `Phase.BETTING` a punt
-    de respondre, o una `Phase.PLAYING` amb un `bet_level` ja acceptat.
+    joc. Els paràmetres d'aposta permeten muntar una `Phase.TRUC_BETTING` a
+    punt de respondre, o una `Phase.PLAYING` amb un `truc_level` ja acceptat.
     """
     effective_leader = hand_leader if leader is None else leader
     return GameState(
@@ -45,10 +45,10 @@ def make_state(
         current_trick=(),
         tricks=(),
         phase=phase,
-        bet_level=bet_level,
-        pending_bet=pending_bet,
-        bet_opener=bet_opener,
-        last_raiser=last_raiser,
+        truc_level=truc_level,
+        pending_truc=pending_truc,
+        truc_opener=truc_opener,
+        last_truc_raiser=last_truc_raiser,
     )
 
 

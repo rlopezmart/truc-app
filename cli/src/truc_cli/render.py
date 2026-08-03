@@ -8,7 +8,7 @@ Aquest mòdul **no decideix mai què s'ensenya i què no**. Això ja ho ha decid
 `referee/projection.py`: aquí es pinta el que arriba, i prou (invariant 4).
 """
 
-from truc_engine.betting import BET_LEVEL_LABEL
+from truc_engine.betting import TRUC_LEVEL_LABEL
 from truc_engine.cards import Card, Suit
 from truc_engine.state import Phase, Seat
 from truc_referee.messages import GameEvent, PlayerView
@@ -47,11 +47,11 @@ def render_bet(view: PlayerView) -> str:
     Qui ha de respondre ho veu com una pregunta; qui l'ha cantada, com una
     espera: `to_act` ho diferencia sense que aquest mòdul calculi cap regla.
     """
-    line = f"El truc va a {view.bet_value} {'punt' if view.bet_value == 1 else 'punts'}."
-    if view.pending_bet is not None:
-        level = BET_LEVEL_LABEL[view.pending_bet]
+    line = f"El truc va a {view.truc_value} {'punt' if view.truc_value == 1 else 'punts'}."
+    if view.pending_truc is not None:
+        level = TRUC_LEVEL_LABEL[view.pending_truc]
         if view.to_act == view.seat:
-            line += f" T'han cantat {level}: {view.pending_bet_value} punts si el veus."
+            line += f" T'han cantat {level}: {view.pending_truc_value} punts si el veus."
         else:
             line += f" Has cantat {level}: esperant resposta."
     return line

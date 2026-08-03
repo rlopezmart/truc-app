@@ -89,7 +89,7 @@ def test_a_new_hand_clears_the_table_but_keeps_the_score() -> None:
     assert fresh.phase is Phase.PLAYING
     assert fresh.tricks == ()
     assert fresh.current_trick == ()
-    assert fresh.hand_winner is None
+    assert fresh.truc_winner is None
     assert fresh.hand_number == state.hand_number + 1
     assert fresh.scores == scores_before
 

@@ -10,7 +10,7 @@ from random import Random
 
 from truc_ai import AgentView, RandomAgent
 from truc_engine.actions import PlayCard
-from truc_engine.betting import BetLevel
+from truc_engine.betting import TrucLevel
 from truc_engine.cards import Card, Rank, Suit
 from truc_engine.state import Phase
 from truc_referee.messages import PlayerView
@@ -32,13 +32,13 @@ def _view() -> PlayerView:
         leader=0,
         to_act=0,
         phase=Phase.PLAYING,
-        bet_level=BetLevel.NONE,
-        pending_bet=None,
-        bet_value=1,
-        pending_bet_value=None,
+        truc_level=TrucLevel.NONE,
+        pending_truc=None,
+        truc_value=1,
+        pending_truc_value=None,
         your_turn=True,
         legal_actions=(PlayCard(card=card),),
-        hand_winner=None,
+        truc_winner=None,
         game_winner=None,
     )
 

@@ -7,8 +7,8 @@ una regla del joc (invariant 3 de `CLAUDE.md`).
 
 from random import Random
 
-from truc_engine.actions import Accept, Action, Decline, PlayCard, RaiseBet
-from truc_engine.betting import bet_value
+from truc_engine.actions import AcceptTruc, Action, DeclineTruc, PlayCard, RaiseTruc
+from truc_engine.betting import truc_value
 from truc_engine.deal import new_game, start_hand
 from truc_engine.errors import IllegalActionError
 from truc_engine.rules import apply_action
@@ -139,12 +139,12 @@ class GameSession:
         match action:
             case PlayCard():
                 return self._play_card_events(before, after, seat, action)
-            case RaiseBet():
-                return [self._raise_bet_event(seat, action)]
-            case Accept():
-                return [self._accept_event(seat, after)]
-            case Decline():  # pragma: no branch - `Action` és una unió exhaustiva
-                return [self._decline_event(seat)]
+            case RaiseTruc():
+                return [self._raise_truc_event(seat, action)]
+            case AcceptTruc():
+                return [self._accept_truc_event(seat, after)]
+            case DeclineTruc():  # pragma: no branch - `Action` és una unió exhaustiva
+                return [self._decline_truc_event(seat)]
 
     def _play_card_events(
         self,
@@ -178,32 +178,32 @@ class GameSession:
 
         return events
 
-    def _raise_bet_event(self, seat: Seat, action: RaiseBet) -> GameEvent:
+    def _raise_truc_event(self, seat: Seat, action: RaiseTruc) -> GameEvent:
         return GameEvent(
-            kind=EventKind.BET_RAISED,
+            kind=EventKind.TRUC_RAISED,
             seat=seat,
             bet=action.level,
             message=f"{self.name_of(seat)} {action}.",
         )
 
-    def _accept_event(self, seat: Seat, after: GameState) -> GameEvent:
-        value = bet_value(after.bet_level, after.target_score)
+    def _accept_truc_event(self, seat: Seat, after: GameState) -> GameEvent:
+        value = truc_value(after.truc_level, after.target_score)
         return GameEvent(
-            kind=EventKind.BET_ACCEPTED,
+            kind=EventKind.TRUC_ACCEPTED,
             seat=seat,
-            bet=after.bet_level,
+            bet=after.truc_level,
             message=f"{self.name_of(seat)} veu. El truc va a {value} punts.",
         )
 
-    def _decline_event(self, seat: Seat) -> GameEvent:
+    def _decline_truc_event(self, seat: Seat) -> GameEvent:
         return GameEvent(
-            kind=EventKind.BET_DECLINED,
+            kind=EventKind.TRUC_DECLINED,
             seat=seat,
             message=f"{self.name_of(seat)} no veu.",
         )
 
     def _hand_resolved_event(self, before: GameState, after: GameState) -> GameEvent:
-        winner = after.hand_winner
+        winner = after.truc_winner
         assert winner is not None  # pragma: no cover - invariant de HAND_OVER/GAME_OVER
         points = after.scores[winner] - before.scores[winner]
         return GameEvent(

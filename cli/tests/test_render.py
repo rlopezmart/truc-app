@@ -9,7 +9,7 @@ import re
 
 from truc_cli import render
 from truc_engine.actions import PlayCard
-from truc_engine.betting import BetLevel
+from truc_engine.betting import TrucLevel
 from truc_engine.cards import Card, Rank, Suit
 from truc_engine.state import Phase, PlayedCard, Trick
 from truc_referee.messages import EventKind, GameEvent, PlayerView
@@ -32,10 +32,10 @@ def _view(
     phase: Phase = Phase.PLAYING,
     scores: tuple[int, int] = (3, 5),
     game_winner: int | None = None,
-    bet_level: BetLevel = BetLevel.NONE,
-    pending_bet: BetLevel | None = None,
-    bet_value: int = 1,
-    pending_bet_value: int | None = None,
+    truc_level: TrucLevel = TrucLevel.NONE,
+    pending_truc: TrucLevel | None = None,
+    truc_value: int = 1,
+    pending_truc_value: int | None = None,
 ) -> PlayerView:
     return PlayerView(
         game_id="taula",
@@ -51,13 +51,13 @@ def _view(
         leader=0,
         to_act=seat if your_turn else 1 - seat,
         phase=phase,
-        bet_level=bet_level,
-        pending_bet=pending_bet,
-        bet_value=bet_value,
-        pending_bet_value=pending_bet_value,
+        truc_level=truc_level,
+        pending_truc=pending_truc,
+        truc_value=truc_value,
+        pending_truc_value=pending_truc_value,
         your_turn=your_turn,
         legal_actions=tuple(PlayCard(card=card) for card in holding) if your_turn else (),
-        hand_winner=None,
+        truc_winner=None,
         game_winner=game_winner,
     )
 
@@ -81,7 +81,9 @@ def test_the_scoreboard_shows_both_names_and_the_target() -> None:
 
 
 def test_the_bet_line_shows_the_current_value() -> None:
-    assert "El truc va a 3 punts." in render.render_bet(_view(bet_level=BetLevel.TRUC, bet_value=3))
+    assert "El truc va a 3 punts." in render.render_bet(
+        _view(truc_level=TrucLevel.TRUC, truc_value=3)
+    )
 
 
 def test_the_bet_line_uses_the_singular_for_one_point() -> None:
@@ -91,9 +93,9 @@ def test_the_bet_line_uses_the_singular_for_one_point() -> None:
 def test_a_pending_bet_is_a_question_to_whoever_must_respond() -> None:
     view = _view(
         your_turn=True,
-        phase=Phase.BETTING,
-        pending_bet=BetLevel.RETRUC,
-        pending_bet_value=6,
+        phase=Phase.TRUC_BETTING,
+        pending_truc=TrucLevel.RETRUC,
+        pending_truc_value=6,
     )
     assert "T'han cantat retruc: 6 punts si el veus." in render.render_bet(view)
 
@@ -101,9 +103,9 @@ def test_a_pending_bet_is_a_question_to_whoever_must_respond() -> None:
 def test_a_pending_bet_is_a_wait_for_whoever_raised_it() -> None:
     view = _view(
         your_turn=False,
-        phase=Phase.BETTING,
-        pending_bet=BetLevel.TRUC,
-        pending_bet_value=3,
+        phase=Phase.TRUC_BETTING,
+        pending_truc=TrucLevel.TRUC,
+        pending_truc_value=3,
     )
     assert "Has cantat truc: esperant resposta." in render.render_bet(view)
 

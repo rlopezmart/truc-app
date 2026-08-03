@@ -9,7 +9,7 @@ La censura és una frontera de seguretat, no una decisió de presentació: un
 agent d'IA rep exactament aquesta mateixa projecció que un humà.
 """
 
-from truc_engine.betting import bet_value
+from truc_engine.betting import truc_value
 from truc_engine.rules import legal_actions
 from truc_engine.state import ACTIVE_PHASES, GameState, Seat, opponent
 from truc_referee.messages import PlayerView
@@ -38,16 +38,16 @@ def project(state: GameState, seat: Seat, *, game_id: str) -> PlayerView:
         leader=state.leader,
         to_act=state.to_act,
         phase=state.phase,
-        bet_level=state.bet_level,
-        pending_bet=state.pending_bet,
-        bet_value=bet_value(state.bet_level, state.target_score),
-        pending_bet_value=(
-            bet_value(state.pending_bet, state.target_score)
-            if state.pending_bet is not None
+        truc_level=state.truc_level,
+        pending_truc=state.pending_truc,
+        truc_value=truc_value(state.truc_level, state.target_score),
+        pending_truc_value=(
+            truc_value(state.pending_truc, state.target_score)
+            if state.pending_truc is not None
             else None
         ),
         your_turn=your_turn,
         legal_actions=legal_actions(state) if your_turn else (),
-        hand_winner=state.hand_winner,
+        truc_winner=state.truc_winner,
         game_winner=state.game_winner,
     )

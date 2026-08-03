@@ -12,7 +12,7 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict
 
-from truc_engine.betting import BetLevel
+from truc_engine.betting import TrucLevel
 from truc_engine.cards import Card
 
 type Seat = int
@@ -42,8 +42,8 @@ class Phase(StrEnum):
     PLAYING = "playing"
     """S'estan jugant les basses d'una mà. Es pot jugar carta o pujar l'aposta."""
 
-    BETTING = "betting"
-    """Algú ha pujat l'aposta i l'altre ha de respondre: veure, no veure o pujar."""
+    TRUC_BETTING = "truc_betting"
+    """Algú ha pujat el truc i l'altre ha de respondre: veure, no veure o pujar."""
 
     HAND_OVER = "hand_over"
     """La mà s'ha resolt i s'han sumat els punts. Cal repartir-ne una altra."""
@@ -52,8 +52,8 @@ class Phase(StrEnum):
     """Algú ha arribat a la puntuació objectiu. La partida s'ha acabat."""
 
 
-ACTIVE_PHASES: Final[frozenset[Phase]] = frozenset({Phase.PLAYING, Phase.BETTING})
-"""Fases amb accions legals. `PLAYING` i `BETTING` són l'única diferència: qui
+ACTIVE_PHASES: Final[frozenset[Phase]] = frozenset({Phase.PLAYING, Phase.TRUC_BETTING})
+"""Fases amb accions legals. `PLAYING` i `TRUC_BETTING` són l'única diferència: qui
 té el torn juga carta o puja, o respon a una pujada."""
 
 
@@ -121,25 +121,25 @@ class GameState(BaseModel):
 
     phase: Phase
 
-    hand_winner: Seat | None = None
-    """Qui ha guanyat l'última mà resolta. `None` mentre se n'està jugant una."""
+    truc_winner: Seat | None = None
+    """Qui ha guanyat el truc de l'última mà resolta. `None` mentre se n'està jugant una."""
 
     game_winner: Seat | None = None
     """Qui ha guanyat la partida. `None` si encara no s'ha acabat."""
 
-    bet_level: BetLevel = BetLevel.NONE
+    truc_level: TrucLevel = TrucLevel.NONE
     """El graó **acceptat** de l'escala del truc. És el que es paga si la mà es
     decideix jugant les basses, no cantant."""
 
-    pending_bet: BetLevel | None = None
-    """El graó proposat i encara sense resposta. Només ple a `Phase.BETTING`."""
+    pending_truc: TrucLevel | None = None
+    """El graó proposat i encara sense resposta. Només ple a `Phase.TRUC_BETTING`."""
 
-    bet_opener: Seat | None = None
-    """Qui ha obert la ronda d'apostes en curs. Recupera el torn quan s'accepta.
+    truc_opener: Seat | None = None
+    """Qui ha obert la ronda de truc en curs. Recupera el torn quan s'accepta.
 
-    Només ple a `Phase.BETTING`."""
+    Només ple a `Phase.TRUC_BETTING`."""
 
-    last_raiser: Seat | None = None
-    """Qui ha pujat l'aposta l'últim, a tota la mà (no només a la ronda en curs).
+    last_truc_raiser: Seat | None = None
+    """Qui ha pujat el truc l'últim, a tota la mà (no només a la ronda en curs).
 
     No pot tornar a pujar fins que l'altre ho faci."""

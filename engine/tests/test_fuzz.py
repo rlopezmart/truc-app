@@ -11,7 +11,7 @@ from random import Random
 import pytest
 from engine.tests.conftest import seeded
 
-from truc_engine.actions import RaiseBet
+from truc_engine.actions import RaiseTruc
 from truc_engine.deal import new_game, start_hand
 from truc_engine.rules import apply_action, legal_actions
 from truc_engine.state import (
@@ -46,14 +46,14 @@ def _check_invariants(state: GameState) -> None:
         assert len(state.holdings[seat]) + on_table == CARDS_PER_HAND
 
     # Hi ha una aposta pendent de resposta si i només si s'ha obert una ronda,
-    # i totes dues coses només poden passar a `Phase.BETTING`.
-    assert (state.phase is Phase.BETTING) == (state.pending_bet is not None)
-    assert (state.phase is Phase.BETTING) == (state.bet_opener is not None)
+    # i totes dues coses només poden passar a `Phase.TRUC_BETTING`.
+    assert (state.phase is Phase.TRUC_BETTING) == (state.pending_truc is not None)
+    assert (state.phase is Phase.TRUC_BETTING) == (state.truc_opener is not None)
 
     # Bloqueig d'alternança: si qui té el torn ha pujat l'últim, pujar no és
     # una opció legal fins que l'altre ho faci.
-    if state.phase is Phase.PLAYING and state.last_raiser == state.to_act:
-        assert not any(isinstance(action, RaiseBet) for action in legal_actions(state))
+    if state.phase is Phase.PLAYING and state.last_truc_raiser == state.to_act:
+        assert not any(isinstance(action, RaiseTruc) for action in legal_actions(state))
 
 
 def _play_random_game(rng: Random, target_score: int) -> GameState:
@@ -93,7 +93,7 @@ def test_a_hand_never_needs_more_than_three_tricks(seed: int) -> None:
     while state.phase is not Phase.GAME_OVER:
         if state.phase is Phase.HAND_OVER:
             assert len(state.tricks) <= TRICKS_PER_HAND
-            assert state.hand_winner is not None
+            assert state.truc_winner is not None
             state = start_hand(state, rng)
             continue
         state = apply_action(state, rng.choice(legal_actions(state)))

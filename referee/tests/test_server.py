@@ -251,15 +251,15 @@ def test_a_declined_bet_ends_the_hand_over_the_wire(client: TestClient) -> None:
         raiser = 0 if views[0]["your_turn"] else 1
         responder = 1 - raiser
         sockets[raiser].send_json(
-            {"type": "player_action", "action": {"kind": "raise_bet", "level": "truc"}}
+            {"type": "player_action", "action": {"kind": "raise_truc", "level": "truc"}}
         )
         views = {0: _drain_to_view(first), 1: _drain_to_view(second)}
-        assert views[raiser]["phase"] == "betting"
-        assert views[raiser]["pending_bet"] == "truc"
+        assert views[raiser]["phase"] == "truc_betting"
+        assert views[raiser]["pending_truc"] == "truc"
         assert not views[raiser]["your_turn"]
         assert views[responder]["your_turn"]
 
-        sockets[responder].send_json({"type": "player_action", "action": {"kind": "decline"}})
+        sockets[responder].send_json({"type": "player_action", "action": {"kind": "decline_truc"}})
         views = {0: _drain_to_view(first), 1: _drain_to_view(second)}
 
         # La mà s'ha acabat i el servidor ja n'ha repartit una altra tot sol.
@@ -267,7 +267,7 @@ def test_a_declined_bet_ends_the_hand_over_the_wire(client: TestClient) -> None:
         assert views[0]["hand_number"] == 2
         assert views[0]["scores"][raiser] == 1
         assert views[0]["scores"][responder] == 0
-        assert views[0]["bet_level"] == "none"
+        assert views[0]["truc_level"] == "none"
 
 
 def test_the_game_reports_what_happens_along_the_way(client: TestClient) -> None:

@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from truc_engine.actions import Action
-from truc_engine.betting import BetLevel
+from truc_engine.betting import TrucLevel
 from truc_engine.cards import Card
 from truc_engine.state import GameState, Phase, PlayedCard, Seat, Trick
 
@@ -95,23 +95,23 @@ class PlayerView(_Message):
     to_act: Seat
     phase: Phase
 
-    bet_level: BetLevel
+    truc_level: TrucLevel
     """El graó **acceptat** de l'escala del truc. Públic: s'ha cantat en veu alta."""
 
-    pending_bet: BetLevel | None
-    """El graó proposat i encara sense resposta. `None` fora de `Phase.BETTING`."""
+    pending_truc: TrucLevel | None
+    """El graó proposat i encara sense resposta. `None` fora de `Phase.TRUC_BETTING`."""
 
-    bet_value: int
-    """Els punts que val ara mateix el truc de la mà, segons `bet_level`."""
+    truc_value: int
+    """Els punts que val ara mateix el truc de la mà, segons `truc_level`."""
 
-    pending_bet_value: int | None
-    """Els punts que passaria a valer si s'accepta `pending_bet`. `None` si no n'hi ha cap."""
+    pending_truc_value: int | None
+    """Els punts que passaria a valer si s'accepta `pending_truc`. `None` si no n'hi ha cap."""
 
     your_turn: bool
     legal_actions: tuple[Action, ...]
     """Buida si no és el torn de qui rep el missatge."""
 
-    hand_winner: Seat | None
+    truc_winner: Seat | None
     game_winner: Seat | None
 
 
@@ -123,9 +123,9 @@ class EventKind(StrEnum):
     HAND_RESOLVED = "hand_resolved"
     HAND_DEALT = "hand_dealt"
     GAME_RESOLVED = "game_resolved"
-    BET_RAISED = "bet_raised"
-    BET_ACCEPTED = "bet_accepted"
-    BET_DECLINED = "bet_declined"
+    TRUC_RAISED = "truc_raised"
+    TRUC_ACCEPTED = "truc_accepted"
+    TRUC_DECLINED = "truc_declined"
 
 
 class GameEvent(_Message):
@@ -140,11 +140,11 @@ class GameEvent(_Message):
     seat: Seat | None = None
     card: Card | None = None
     winner: Seat | None = None
-    bet: BetLevel | None = None
-    """El graó cantat o acceptat a `BET_RAISED`/`BET_ACCEPTED`. `None` si no ve al cas."""
+    bet: TrucLevel | None = None
+    """El graó cantat o acceptat a `TRUC_RAISED`/`TRUC_ACCEPTED`. `None` si no ve al cas."""
 
     points: int | None = None
-    """Punts sumats a `HAND_RESOLVED`/`GAME_RESOLVED` o pagats a `BET_DECLINED`."""
+    """Punts sumats a `HAND_RESOLVED`/`GAME_RESOLVED` o pagats a `TRUC_DECLINED`."""
 
     message: str
 

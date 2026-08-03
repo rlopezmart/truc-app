@@ -25,26 +25,27 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | qui comença la bassa | `leader` | Un empat no fa canviar mai qui comença |
 | estat de la partida | `GameState` | Estat complet i autoritatiu. Immutable |
 | fase de la mà | `phase` | En quin punt del cicle és la partida |
-| acció | `Action` | Unió discriminada. Ara mateix només `PlayCard` |
+| acció | `Action` | Unió discriminada per `kind`: `play_card`, `raise_truc`, `accept_truc`, `decline_truc`, `raise_envit`, `accept_envit`, `decline_envit` |
 | jugar una carta | `PlayCard` | |
 | accions legals | `legal_actions` | Les úniques accions que `engine` accepta en un estat |
 | puntuació objectiu | `target_score` | Per defecte 24, configurable |
 | truc | `truc` | Es manté el terme català: no té equivalent anglès |
-| envit | `envit` | Es manté el terme català |
+| envit | `envit` | Es manté el terme català. També és el nom d'un graó concret de l'escala d'envits |
 | cantar | `call` | |
-| acceptar l'aposta | `accept` | |
-| rebutjar l'aposta | `decline` | |
-| pujar l'aposta | `raise_bet` | `raise` és paraula reservada |
+| veure l'aposta | `accept_truc` / `accept_envit` | Accions separades per escala: cap de les dues és «l'aposta» a seques |
+| no veure l'aposta | `decline_truc` / `decline_envit` | |
+| pujar l'aposta | `raise_truc` / `raise_envit` | `raise` és paraula reservada |
 | punts | `points` | |
-| aposta | `bet` | |
-| escala del truc | `BetLevel` | Ordenada de menys a més: sense aposta, truc, retruc, val nou, val tot |
+| aposta | `bet` | Terme genèric quan cal parlar-ne sense distingir escala |
+| escala del truc | `TrucLevel` | Ordenada de menys a més: sense aposta, truc, retruc, val nou, val tot |
 | retruc | `retruc` | Es manté el terme català |
 | val nou | `val_nou` | |
 | joc fora / val tot | `val_tot` | Val tants punts com la `target_score` |
-| valor del truc | `bet_value` | Punts que val la mà ara mateix |
-| qui obre la ronda d'apostes | `bet_opener` | Qui l'ha obert; és qui juga carta quan s'accepta |
-| qui ha pujat l'últim | `last_raiser` | Bloqueig d'alternança: no pot tornar a pujar fins que l'altre ho faci |
-| aposta pendent de resposta | `pending_bet` | Nivell proposat, encara sense veure ni rebutjar |
+| valor del truc | `truc_value` | Punts que val la mà ara mateix pel truc |
+| qui obre la ronda de truc | `truc_opener` | Qui l'ha obert; és qui juga carta quan s'accepta |
+| qui ha pujat l'últim al truc | `last_truc_raiser` | Bloqueig d'alternança: no pot tornar a pujar fins que l'altre ho faci |
+| aposta de truc pendent de resposta | `pending_truc` | Nivell proposat, encara sense veure ni rebutjar |
+| guanyador del truc de la mà | `truc_winner` | Qui compleix les cinc condicions de «El truc» |
 | vista censurada | `PlayerView` | El que rep un client |
 | agent d'IA | `Agent` | Interfície base d'un jugador automàtic |
 | vista de l'agent | `AgentView` | `Protocol` estructural que `PlayerView` compleix sense que `ai` l'importi |
@@ -52,5 +53,19 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | agent aleatori | `RandomAgent` | Tria uniformement d'entre `legal_actions`. Clau de catàleg `dummy` |
 | catàleg d'agents | `AGENT_CATALOG` | Nom → constructor d'`Agent` |
 | jugador humà | `human` | Valor per defecte d'un seient al `cli` |
-
-> TODO: completar amb la terminologia dels envits quan s'especifiquin a [game-rules.md](game-rules.md).
+| escala dels envits | `EnvitLevel` | Ordenada de menys a més: sense aposta, envit un punt (fictici), envit, jo envit, dos mes, envit la falta |
+| envit un punt | `un_punt` | Graó fictici: no es pot cantar, només s'hi arriba en rebutjar la primera aposta d'envits |
+| jo envit | `jo_envit` | |
+| dos mes | `dos_mes` | |
+| la falta | `la_falta` | Graó més alt de l'escala d'envits. El seu valor és `target_score` menys la puntuació de qui va guanyant |
+| valor dels envits | `envit_value` | Punts que val ara mateix l'aposta d'envits en joc |
+| qui obre la ronda d'envits | `envit_opener` | Persisteix tota la mà: també marca que la ronda ja s'ha jugat i és definitiva |
+| envit pendent de resposta | `pending_envit` | Nivell proposat, encara sense veure ni rebutjar |
+| qui no ha vist l'envit | `envit_declined_by` | A diferència del truc, no acaba la mà: els punts es paguen al tancament |
+| lligar (dues cartes) | `matches` | Mateix pal, o que una de les dues sigui l'onze de bastos o el deu d'oros |
+| parella d'envit | `EnvitPair` | Dues cartes i el seu valor d'envit |
+| millor parella d'un jugador | `best_envit` | La de valor màxim entre les tres possibles d'una mà |
+| parella mínima que guanya | `minimal_winning_pair` | La de valor més baix que encara supera (o iguala, si és la mà) el valor mostrat per l'obridor |
+| cartes repartides a l'inici de la mà | `dealt` | Les 3 cartes originals de cada seient, calen per calcular envits encara que ja s'hagin jugat |
+| resultat del recompte d'envits | `EnvitShowdown` | Qui ha mostrat què, i qui guanya |
+| punts de truc realment pagats | `truc_points` | `0` si la mà ja s'ha acabat pels envits |

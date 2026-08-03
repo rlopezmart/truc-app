@@ -23,8 +23,8 @@ from websockets.asyncio.client import ClientConnection, connect
 
 from truc_ai import AGENT_NAMES, Agent, build_agent
 from truc_cli import render
-from truc_engine.actions import Accept, Action, Decline, PlayCard, RaiseBet
-from truc_engine.betting import BET_LEVEL_LABEL
+from truc_engine.actions import AcceptTruc, Action, DeclineTruc, PlayCard, RaiseTruc
+from truc_engine.betting import TRUC_LEVEL_LABEL
 from truc_engine.state import NUM_SEATS, Phase, Seat
 from truc_referee.messages import (
     ActionRejected,
@@ -111,23 +111,23 @@ async def choose_action(view: PlayerView) -> Action:
     apostes es trien amb una lletra, totes en una sola pregunta.
     """
     playable = [action for action in view.legal_actions if isinstance(action, PlayCard)]
-    raise_bet = next((a for a in view.legal_actions if isinstance(a, RaiseBet)), None)
-    accept = next((a for a in view.legal_actions if isinstance(a, Accept)), None)
-    decline = next((a for a in view.legal_actions if isinstance(a, Decline)), None)
+    raise_truc = next((a for a in view.legal_actions if isinstance(a, RaiseTruc)), None)
+    accept_truc = next((a for a in view.legal_actions if isinstance(a, AcceptTruc)), None)
+    decline_truc = next((a for a in view.legal_actions if isinstance(a, DeclineTruc)), None)
 
     options: dict[str, Action] = {str(index): card for index, card in enumerate(playable, 1)}
     hints = [f"[1-{len(playable)}] jugar carta"] if playable else []
 
-    if raise_bet is not None:
-        label = BET_LEVEL_LABEL[raise_bet.level]
-        letter, verb = ("r", "puja a") if view.phase is Phase.BETTING else ("t", "canta")
-        options[letter] = raise_bet
+    if raise_truc is not None:
+        label = TRUC_LEVEL_LABEL[raise_truc.level]
+        letter, verb = ("r", "puja a") if view.phase is Phase.TRUC_BETTING else ("t", "canta")
+        options[letter] = raise_truc
         hints.append(f"[{letter}] {verb} {label}")
-    if accept is not None:
-        options["v"] = accept
+    if accept_truc is not None:
+        options["v"] = accept_truc
         hints.append("[v] veure")
-    if decline is not None:
-        options["n"] = decline
+    if decline_truc is not None:
+        options["n"] = decline_truc
         hints.append("[n] no veure")
 
     prompt = f"Què fas? {'   '.join(hints)} "

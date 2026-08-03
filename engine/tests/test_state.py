@@ -56,7 +56,7 @@ def test_game_state_is_immutable() -> None:
 
 def test_game_state_defaults_have_no_winners() -> None:
     state = _state()
-    assert state.hand_winner is None
+    assert state.truc_winner is None
     assert state.game_winner is None
 
 

@@ -7,8 +7,8 @@ de les regles sense dependre de cap llavor.
 import pytest
 from engine.tests.conftest import card, make_state
 
-from truc_engine.actions import PlayCard, RaiseBet
-from truc_engine.betting import BetLevel
+from truc_engine.actions import PlayCard, RaiseTruc
+from truc_engine.betting import TrucLevel
 from truc_engine.cards import Card, Rank, Suit
 from truc_engine.errors import IllegalActionError
 from truc_engine.rules import apply_action, legal_actions
@@ -50,7 +50,7 @@ def test_every_card_in_hand_is_playable() -> None:
         PlayCard(card=_ONZE_BASTOS),
         PlayCard(card=_TRES_OROS),
         PlayCard(card=_QUATRE_OROS),
-        RaiseBet(level=BetLevel.TRUC),
+        RaiseTruc(level=TrucLevel.TRUC),
     }
 
 
@@ -68,7 +68,7 @@ def test_only_the_seat_to_act_has_legal_actions() -> None:
     state = make_state(holdings=((_ONZE_BASTOS,), (_DEU_OROS,)), hand_leader=1)
     assert legal_actions(state) == (
         PlayCard(card=_DEU_OROS),
-        RaiseBet(level=BetLevel.TRUC),
+        RaiseTruc(level=TrucLevel.TRUC),
     )
 
 
@@ -170,7 +170,7 @@ def test_a_hand_stops_as_soon_as_it_is_decided() -> None:
     )
     after = _play(state, _ONZE_BASTOS, _QUATRE_OROS, _TRES_OROS, _TRES_COPES)
     assert after.phase is Phase.HAND_OVER
-    assert after.hand_winner == 0
+    assert after.truc_winner == 0
     assert len(after.tricks) == 2
     # La tercera bassa no s'ha jugat i les cartes segueixen a la mà.
     assert after.holdings == ((_CINC_OROS,), (_CINC_COPES,))
@@ -189,7 +189,7 @@ def test_three_tied_tricks_give_the_hand_to_whoever_led_the_first() -> None:
         state, _TRES_COPES, _TRES_OROS, _QUATRE_COPES, _QUATRE_OROS, _CINC_COPES, _CINC_OROS
     )
     assert [trick.winner for trick in after.tricks] == [None, None, None]
-    assert after.hand_winner == 1
+    assert after.truc_winner == 1
     assert after.scores == (0, 1)
 
 
