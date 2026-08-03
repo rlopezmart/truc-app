@@ -37,5 +37,11 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | pujar l'aposta | `raise_bet` | `raise` és paraula reservada |
 | punts | `points` | |
 | vista censurada | `PlayerView` | El que rep un client |
+| agent d'IA | `Agent` | Interfície base d'un jugador automàtic |
+| vista de l'agent | `AgentView` | `Protocol` estructural que `PlayerView` compleix sense que `ai` l'importi |
+| triar una acció | `choose_action` | Mètode d'`Agent` |
+| agent aleatori | `RandomAgent` | Tria uniformement d'entre `legal_actions`. Clau de catàleg `dummy` |
+| catàleg d'agents | `AGENT_CATALOG` | Nom → constructor d'`Agent` |
+| jugador humà | `human` | Valor per defecte d'un seient al `cli` |
 
 > TODO: completar amb la terminologia del sistema d'apostes (escala del truc, envits) quan s'especifiqui a [game-rules.md](game-rules.md).
