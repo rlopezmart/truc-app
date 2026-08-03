@@ -11,10 +11,24 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | basa | `Trick` | Cada una de les 3 rondes dins d'una mà |
 | carta | `Card` | |
 | pal | `Suit` | oros, copes, espases, bastos |
-| baralla | `Deck` | |
+| número de la carta | `Rank` | as, tres, quatre, cinc, sis, set, deu, onze, dotze |
+| baralla | `Deck` | 36 cartes: sense dosos, vuits ni nous |
 | repartidor | `dealer` | |
 | jugador | `Player` | |
 | parella | `Team` | Només en 2 contra 2 |
+| cartes que té un jugador | `holding` | **No** `hand`: `Hand` ja és el repartiment sencer |
+| seient | `seat` | Posició a la taula; identifica un jugador dins d'una partida |
+| jerarquia de cartes | `HIERARCHY` | Constant d'`engine`, ordenada de més forta a més fluixa |
+| força d'una carta | `strength` | Posició a la jerarquia. Menys és més fort |
+| empat de bassa | `tie` | Dues cartes de la mateixa posició a la jerarquia |
+| guanyador de la bassa | `trick_winner` | `None` si la bassa acaba en empat |
+| qui comença la bassa | `leader` | Un empat no fa canviar mai qui comença |
+| estat de la partida | `GameState` | Estat complet i autoritatiu. Immutable |
+| fase de la mà | `phase` | En quin punt del cicle és la partida |
+| acció | `Action` | Unió discriminada. Ara mateix només `PlayCard` |
+| jugar una carta | `PlayCard` | |
+| accions legals | `legal_actions` | Les úniques accions que `engine` accepta en un estat |
+| puntuació objectiu | `target_score` | Per defecte 24, configurable |
 | truc | `truc` | Es manté el terme català: no té equivalent anglès |
 | envit | `envit` | Es manté el terme català |
 | cantar | `call` | |
@@ -24,4 +38,4 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | punts | `points` | |
 | vista censurada | `PlayerView` | El que rep un client |
 
-> TODO: completar amb la terminologia específica de la variant balear.
+> TODO: completar amb la terminologia del sistema d'apostes (escala del truc, envits) quan s'especifiqui a [game-rules.md](game-rules.md).
