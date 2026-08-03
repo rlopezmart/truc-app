@@ -18,7 +18,22 @@ La contrapartida d'aquesta decisió està anotada a [docs/decisions.md](../docs/
 
 Importa `engine`. No importa `referee` ni `sim`.
 
+`base.py` defineix `AgentView` com un `Protocol` estructural amb els mateixos camps que
+`truc_referee.PlayerView` (menys `type` i `game_id`, que són transport). Així un `Agent` es
+prova amb una vista falsa mínima, sense que `ai` hagi d'importar `referee` — decisió 008 de
+[docs/decisions.md](../docs/decisions.md). Qui parla pel WebSocket és qui seu l'agent (avui,
+`cli`), no aquest paquet.
+
+## Què hi ha
+
+- `base.py` — els `Protocol` `AgentView` i `Agent`.
+- `random_agent.py` — `RandomAgent`: tria uniformement d'entre `view.legal_actions`. No mira
+  mai de quin tipus és l'acció, així que continuarà sent vàlid quan `engine` afegeixi les
+  accions d'aposta (fita 2) sense haver-lo de tocar.
+- `catalog.py` — `AGENT_CATALOG` i `build_agent(name, rng)`, perquè un client pugui triar un
+  agent pel seu nom (`dummy` per ara) sense conèixer la classe.
+
 ## Estat
 
-Buit. L'ordre previst és: interfície base → agent aleatori (que serveix de referència per
-mesurar la resta) → agent MCTS. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).
+Interfície base i agent aleatori de referència fets. Falta l'agent MCTS. Vegeu
+[docs/ROADMAP.md](../docs/ROADMAP.md).

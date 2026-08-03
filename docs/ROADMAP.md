@@ -47,9 +47,13 @@ no s'haurien de tocar.
 
 ## Fita 3 — Jugar-hi contra la màquina
 
-- [ ] `ai`: interfície base d'agent i agent aleatori de referència
+- [x] `ai`: interfície base d'agent (`Agent`, `AgentView`) i agent aleatori de referència
+      (`RandomAgent`, catàleg `dummy`)
+- [x] `cli`: seure un agent del catàleg a qualsevol dels dos seients
+      (`--player1`/`--player2`) i triar la puntuació objectiu (`--target-score`) en crear
+      la partida. Avui qui asseu l'agent és el `cli`, no el `referee` — vegeu decisió 008
 - [ ] `sim`: executar milers de partides per equilibrar regles i comparar agents
-- [ ] Que el `referee` admeti seure un agent en un seient
+- [ ] Que el `referee` admeti seure un agent en un seient sense passar per cap client
 - [ ] `ai`: agent MCTS amb determinització sobre la informació oculta
 
 ## Fita 4 — Els envits
