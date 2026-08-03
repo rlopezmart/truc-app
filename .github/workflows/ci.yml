@@ -1,0 +1,103 @@
+# CI completa. Porta d'entrada a `main`.
+#
+# `main` només rep merges des de `develop` per PR manual, i aquest és el
+# pipeline que ha de passar abans (decisió 004 de docs/decisions.md). A
+# diferència de `quick.yml`, aquí sí que s'executen les proves lentes i la
+# porta de cobertura d'`engine`.
+
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: format, linter i tipus
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instal·lar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Instal·lar dependències
+        run: uv sync --locked --all-packages
+
+      - name: Linter
+        run: uv run ruff check --output-format=github .
+
+      - name: Format
+        run: uv run ruff format --check .
+
+      - name: Tipus
+        run: uv run mypy
+
+  test:
+    name: proves (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # De moment el projecte només declara 3.13 (`requires-python`). Per
+        # donar suport a una versió més, afegeix-la aquí i actualitza
+        # `requires-python` a tots els pyproject.toml.
+        python-version: ["3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instal·lar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          python-version: ${{ matrix.python-version }}
+
+      - name: Instal·lar dependències
+        run: uv sync --locked --all-packages
+
+      - name: Totes les proves, incloses les lentes
+        run: uv run pytest
+
+  coverage:
+    name: cobertura d'engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instal·lar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Instal·lar dependències
+        run: uv sync --locked --all-packages
+
+      # El llindar (90%) surt de [tool.coverage.report] del pyproject de
+      # l'arrel i només s'aplica a `engine`: és pur i determinista, així que
+      # s'ha de poder cobrir sencer. Vegeu la decisió 005.
+      - name: Proves d'engine amb cobertura
+        run: uv run pytest engine/ --cov=truc_engine --cov-report=term-missing
+
+      - name: Resum de cobertura
+        if: always()
+        run: uv run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"

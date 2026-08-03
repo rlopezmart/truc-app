@@ -1,0 +1,39 @@
+# `referee` — servidor autoritatiu de partida
+
+Estat de la sessió, torns, temporitzadors i projecció de la vista per jugador.
+
+Paquet Python: `truc_referee`.
+
+## Contracte
+
+- **No conté lògica de regles.** Si cal decidir si una jugada és legal, es pregunta a
+  `engine`. El referee orquestra; no arbitra pel seu compte.
+- **Projecta, no filtra** (invariant 4). El servidor no envia mai cartes ocultes al client.
+  La censura és una frontera de seguretat, no una decisió de presentació.
+- `PlayerView` es construeix **només** a `projection.py`. Cap altre lloc del codi pot
+  construir el que s'envia a un client.
+- Els agents d'IA es connecten pel mateix protocol i reben exactament la mateixa vista
+  censurada que un humà (invariant 3).
+
+## Gateway
+
+Identitat, sessions, lobby i emparellament viuen **dins d'aquest paquet** de moment.
+És una decisió conscient: vegeu [docs/decisions.md](../docs/decisions.md) 003 i
+[gateway/README.md](../gateway/README.md). S'extreurà quan la lògica de lobby faci
+sorollós el fitxer de rutes.
+
+## Protocol
+
+Els missatges entre referee i clients estan a [docs/ws-protocol.md](../docs/ws-protocol.md).
+Els models Pydantic d'aquest paquet són la font de veritat; els tipus de TypeScript del
+frontend es generen a partir d'aquests.
+
+## Executar
+
+```bash
+uv run uvicorn truc_referee.server:app --reload
+```
+
+## Estat
+
+Buit. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).

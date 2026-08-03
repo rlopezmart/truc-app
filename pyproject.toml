@@ -1,0 +1,163 @@
+[project]
+name = "truc-app"
+version = "0.1.0"
+description = "Truc Balear — arrel del workspace"
+requires-python = ">=3.13"
+dependencies = [
+    "truc-engine",
+    "truc-referee",
+    "truc-ai",
+    "truc-sim",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["engine", "referee", "ai", "sim"]
+
+[tool.uv.sources]
+truc-engine = { workspace = true }
+truc-referee = { workspace = true }
+truc-ai = { workspace = true }
+truc-sim = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.9",
+    "mypy>=1.14",
+    "pre-commit>=4.0",
+    "commitizen>=4.1",
+]
+
+# --------------------------------------------------------------------------
+# Proves
+# --------------------------------------------------------------------------
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["engine/tests", "referee/tests", "ai/tests", "sim/tests"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+    "--import-mode=importlib",
+]
+markers = [
+    "slow: prova lenta (simulacions de moltes partides). Només s'executa a la CI completa.",
+]
+
+# --------------------------------------------------------------------------
+# Cobertura
+#
+# La porta de cobertura només s'aplica a `engine`, que és pur i determinista i
+# per tant s'ha de poder cobrir sencer. Vegeu docs/decisions.md 005.
+# --------------------------------------------------------------------------
+
+[tool.coverage.run]
+branch = true
+source = ["truc_engine"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@overload",
+]
+
+# --------------------------------------------------------------------------
+# Format i linter
+# --------------------------------------------------------------------------
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["engine/src", "referee/src", "ai/src", "sim/src"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "C4",   # comprensions
+    "ANN",  # anotacions de tipus obligatòries
+    "PT",   # estil pytest
+    "SIM",  # simplificacions
+    "TC",   # blocs TYPE_CHECKING
+    "TID",  # imports endreçats
+    "RUF",  # regles pròpies de ruff
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["truc_engine", "truc_referee", "truc_ai", "truc_sim"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+# Invariant 2 de CLAUDE.md: `engine` és a la base del DAG i no importa res del
+# projecte. Es prohibeix a tot arreu i s'aixeca la prohibició a la resta de
+# paquets, de manera que la regla només mossega dins d'`engine/`.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"truc_referee".msg = "Invariant 2: `engine` no pot importar res del projecte."
+"truc_ai".msg = "Invariant 2: `engine` no pot importar res del projecte."
+"truc_sim".msg = "Invariant 2: `engine` no pot importar res del projecte."
+
+[tool.ruff.lint.per-file-ignores]
+"referee/**" = ["TID251"]
+"ai/**" = ["TID251"]
+"sim/**" = ["TID251"]
+
+# --------------------------------------------------------------------------
+# Tipus
+# --------------------------------------------------------------------------
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = [
+    "engine/src", "engine/tests",
+    "referee/src", "referee/tests",
+    "ai/src", "ai/tests",
+    "sim/src", "sim/tests",
+]
+warn_unreachable = true
+enable_error_code = ["redundant-expr", "truthy-bool", "ignore-without-code"]
+
+# Com que els quatre paquets tenen directoris `tests/` germans, hi haurà fitxers
+# de prova amb el mateix nom (`test_package.py`) i mypy els veuria com un mòdul
+# duplicat. mypy tria l'arrel més llarga de `mypy_path` que encaixi amb cada
+# fitxer: els `src/` donen `truc_engine`, `truc_referee`... i la resta cau a
+# l'arrel del repositori, de manera que les proves són `engine.tests.test_...`,
+# que sí que és únic. Sense això caldria inventar noms de fitxer irrepetibles.
+explicit_package_bases = true
+mypy_path = "engine/src:referee/src:ai/src:sim/src:."
+
+# `engine` no admet cap escapatòria: és Python pur amb Pydantic com a única
+# dependència, així que tot ha de tenir tipus resolubles.
+[[tool.mypy.overrides]]
+module = "truc_engine.*"
+disallow_any_unimported = true
+ignore_missing_imports = false
+
+# Aquí van les biblioteques de tercers sense stubs, si mai en calen.
+# [[tool.mypy.overrides]]
+# module = ["biblioteca_sense_tipus.*"]
+# ignore_missing_imports = true
+
+# --------------------------------------------------------------------------
+# Missatges de commit
+# --------------------------------------------------------------------------
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+version = "0.1.0"
+tag_format = "v$version"

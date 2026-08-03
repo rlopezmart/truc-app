@@ -1,0 +1,51 @@
+# Comprovacions ràpides del tronc de treball.
+#
+# Ha de trigar poc: una sola versió de Python, sense proves lentes i sense porta
+# de cobertura. La CI completa viu a `ci.yml` i només corre als PR cap a `main`
+# (decisió 004 de docs/decisions.md).
+
+name: quick
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+
+# Un push nou sobre la mateixa branca cancel·la l'execució anterior.
+concurrency:
+  group: quick-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: format, linter, tipus i proves ràpides
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instal·lar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Instal·lar dependències
+        run: uv sync --locked --all-packages
+
+      - name: Linter
+        run: uv run ruff check .
+
+      - name: Format
+        run: uv run ruff format --check .
+
+      - name: Tipus
+        run: uv run mypy
+
+      - name: Proves ràpides
+        run: uv run pytest -m "not slow"

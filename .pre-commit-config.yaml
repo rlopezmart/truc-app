@@ -1,0 +1,63 @@
+# Hooks de qualitat abans del commit.
+#
+# Instal·lació (cal fer-la un cop per clon, i cal el segon tipus de hook per a
+# la comprovació del missatge de commit):
+#
+#   uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
+#
+# Execució manual sobre tot el repositori:
+#
+#   uv run pre-commit run --all-files
+
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      # Xarxa de seguretat: `.env` està ignorat, però això atura una clau
+      # que s'hagi colat en qualsevol altre fitxer.
+      - id: detect-private-key
+
+  # Format i linter. `ruff-format` va després de `ruff-check --fix` perquè el
+  # format tingui l'última paraula sobre el resultat.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.1
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  # Manté `uv.lock` sincronitzat amb els `pyproject.toml` del workspace.
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.12.1
+    hooks:
+      - id: uv-lock
+
+  # Conventional Commits obligatoris (CLAUDE.md, «Control de versions»).
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.17.0
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
+
+  # mypy s'executa com a hook local perquè ha de veure l'entorn del workspace
+  # sencer: els paquets s'importen entre ells i un entorn aïllat no els trobaria.
+  # Els fitxers els determina `[tool.mypy] files` del pyproject de l'arrel.
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy (strict)
+        entry: uv run mypy
+        language: system
+        types: [python]
+        pass_filenames: false

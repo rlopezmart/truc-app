@@ -1,2 +1,38 @@
-
+# Entorn i secrets
 .env
+.env.local
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Entorns virtuals
+.venv/
+venv/
+
+# Eines de qualitat
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Editors i eines locals
+.idea/
+*.swp
+.DS_Store
+.claude/settings.local.json
+
+# Frontend (quan s'hi treballi)
+node_modules/
+frontend/dist/
