@@ -36,4 +36,8 @@ uv run uvicorn truc_referee.server:app --reload
 
 ## Estat
 
-Buit. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).
+Funciona per a la fita 1. Hi ha els models del protocol, la projecció censurada, la sessió de
+partida i el servidor de WebSocket, i s'hi pot jugar una partida sencera d'1 contra 1.
+
+Tot viu en memòria: no hi ha ni persistència, ni reconnexió, ni temporitzadors, ni lobby.
+Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).

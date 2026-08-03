@@ -73,3 +73,46 @@ del protocol (decisió 002).
 
 **Quan revisar-ho:** quan `referee` tingui prou lògica pròpia com perquè valgui la pena
 posar-hi un llindar propi.
+
+---
+
+## 006 — Un client de terminal (`cli`) com a primer client
+
+**Decisió:** afegir un component `cli/` (paquet `truc_cli`) que juga una partida d'1 contra 1
+a la mateixa pantalla, i deixar la decisió de l'stack del frontend per més endavant.
+
+**Per què:** la primera fita és tenir una versió jugable d'extrem a extrem. Triar l'stack del
+frontend és una decisió que costa de desfer i que no cal prendre per validar que el motor, el
+protocol i la censura funcionen. Un client de terminal exercita exactament el mateix camí
+(`engine` → `referee` → WebSocket → client) amb molta menys feina, i queda com a eina de
+depuració fins i tot quan hi hagi web.
+
+Això amplia el graf de dependències amb una aresta nova: `cli` → `referee`. El DAG segueix
+sent un DAG i `engine` continua a la base. `cli` depèn de `referee` només pels models del
+protocol, que en són la font de veritat, i de `engine` només pels tipus del domini que
+pinta: no crida mai `legal_actions()` ni `apply_action()`.
+
+**Renúncia:** els models del protocol viuen a `referee`, de manera que instal·lar el client
+arrossega FastAPI i uvicorn, que no li fan cap falta.
+
+**Quan revisar-ho:** quan hi hagi frontend web. Si aleshores molesta que el client
+s'arrossegui el servidor, els models del protocol es poden extreure a un paquet propi.
+
+---
+
+## 007 — La jerarquia de cartes viu a `engine`, no a `content/`
+
+**Decisió:** tenir l'ordre de força de les cartes com una constant de Python a
+`engine/src/truc_engine/hierarchy.py`, i deixar `content/cards/` buit de moment.
+
+**Per què:** la jerarquia és una **regla**, no una dada de configuració, i les regles viuen a
+`engine`. A més, l'invariant 1 prohibeix que `engine` faci entrada/sortida, de manera que no
+podria llegir-se un fitxer de `content/` ni que volgués: caldria que li ho injectés algú de
+fora, i això és complexitat que ara mateix no compra res. Amb la jerarquia com a constant,
+`hierarchy.py` es pot comparar línia a línia amb la taula de `docs/game-rules.md`.
+
+**Renúncia:** afegir una variant amb una jerarquia diferent voldrà dir moure això a dades i
+escriure el carregador, en lloc de només posar-hi un fitxer.
+
+**Quan revisar-ho:** quan hi hagi una segona variant de debò (Truc Valencià, posem-hi).
+Aleshores el carregador viu fora d'`engine` i la jerarquia entra per paràmetre.

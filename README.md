@@ -1,7 +1,7 @@
 # Truc Balear
 
 Implementació del **Truc Balear**, la variant de les Illes Balears del truc, jugat amb
-baralla espanyola de 40 cartes. Modalitats 1 contra 1 i 2 contra 2, amb jugadors humans i
+baralla espanyola de 36 cartes. Modalitats 1 contra 1 i 2 contra 2, amb jugadors humans i
 agents d'IA indistintament.
 
 Projecte personal. No hi ha intenció de sortir al mercat de moment, ni desplegament remot:
@@ -39,9 +39,9 @@ uv run ruff format .
 uv run mypy
 uv run pre-commit run --all-files
 
-# Executar
+# Jugar una partida 1 contra 1 (calen dues terminals)
 uv run uvicorn truc_referee.server:app --reload    # servidor de partida
-uv run python -m truc_sim.runner --games 1000      # simulació bot contra bot
+uv run python -m truc_cli                          # client de terminal
 ```
 
 ## Components
@@ -53,13 +53,17 @@ uv run python -m truc_sim.runner --games 1000      # simulació bot contra bot
 | [`gateway/`](gateway/README.md) | Identitat, sessions i lobby. Encara dins de `referee`. |
 | [`ai/`](ai/README.md) | Agents d'IA. Es connecten com un client més. |
 | [`sim/`](sim/README.md) | Simulador bot contra bot, sense xarxa ni interfície. |
+| [`cli/`](cli/README.md) | Client de terminal. Dos jugadors a la mateixa pantalla. |
 | [`frontend/`](frontend/README.md) | Client web. Stack per decidir. |
 | [`content/`](content/README.md) | Dades del joc: cartes i variants. |
 | [`docs/`](docs/) | Regles, glossari, protocol, decisions i full de ruta. |
 
-Els quatre primers paquets Python formen un workspace d'`uv` amb `engine` a la base del graf
-de dependències: `engine` no importa res del projecte, `referee` i `ai` importen `engine`, i
-`sim` importa `engine` i `ai`.
+Els paquets Python formen un workspace d'`uv` amb `engine` a la base del graf de
+dependències: `engine` no importa res del projecte, `referee` i `ai` importen `engine`, `sim`
+importa `engine` i `ai`, i `cli` importa `referee`.
+
+**Estat:** s'hi pot jugar una partida sencera d'1 contra 1 entre dos humans, sense apostes.
+Vegeu el [full de ruta](docs/ROADMAP.md).
 
 ## Documentació
 

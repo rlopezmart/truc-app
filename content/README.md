@@ -10,7 +10,7 @@ seus models Pydantic.
 
 | Directori | Contingut |
 |---|---|
-| `cards/` | Definició de la baralla espanyola de 40 cartes i la jerarquia de cada variant. |
+| `cards/` | Definició de la baralla espanyola de 36 cartes i la jerarquia de cada variant. |
 | `variants/` | Paràmetres de cada variant de regles: puntuació objectiu, escala d'apostes, modalitats. |
 
 ## Format
@@ -26,4 +26,9 @@ regla, primer es canvia el document.
 
 ## Estat
 
-Buit. Depèn de completar les regles i la jerarquia de cartes de la variant balear.
+Buit, i de moment a posta. Mentre només hi hagi la variant balear, la jerarquia de cartes viu
+com a constant dins d'`engine`: és una regla, no una dada de configuració, i `engine` no pot
+llegir fitxers (invariant 1). Vegeu la decisió 007 a [docs/decisions.md](../docs/decisions.md).
+
+Aquest directori s'omplirà el dia que hi hagi una segona variant, i aleshores serà algú de
+fora d'`engine` qui carregui les dades i les hi injecti.
