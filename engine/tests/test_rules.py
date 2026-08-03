@@ -7,7 +7,8 @@ de les regles sense dependre de cap llavor.
 import pytest
 from engine.tests.conftest import card, make_state
 
-from truc_engine.actions import PlayCard
+from truc_engine.actions import PlayCard, RaiseBet
+from truc_engine.betting import BetLevel
 from truc_engine.cards import Card, Rank, Suit
 from truc_engine.errors import IllegalActionError
 from truc_engine.rules import apply_action, legal_actions
@@ -43,10 +44,13 @@ def test_every_card_in_hand_is_playable() -> None:
     state = make_state(
         holdings=((_ONZE_BASTOS, _TRES_OROS, _QUATRE_OROS), (_DEU_OROS,)),
     )
+    # A banda de les cartes, sempre es pot cantar truc si ningú ho ha fet
+    # encara: vegeu test_betting.py per a les proves de l'escala en si.
     assert set(legal_actions(state)) == {
         PlayCard(card=_ONZE_BASTOS),
         PlayCard(card=_TRES_OROS),
         PlayCard(card=_QUATRE_OROS),
+        RaiseBet(level=BetLevel.TRUC),
     }
 
 
@@ -62,7 +66,10 @@ def test_there_is_no_obligation_to_follow_suit() -> None:
 
 def test_only_the_seat_to_act_has_legal_actions() -> None:
     state = make_state(holdings=((_ONZE_BASTOS,), (_DEU_OROS,)), hand_leader=1)
-    assert legal_actions(state) == (PlayCard(card=_DEU_OROS),)
+    assert legal_actions(state) == (
+        PlayCard(card=_DEU_OROS),
+        RaiseBet(level=BetLevel.TRUC),
+    )
 
 
 def test_a_finished_hand_has_no_legal_actions() -> None:

@@ -36,8 +36,11 @@ uv run uvicorn truc_referee.server:app --reload
 
 ## Estat
 
-Funciona per a la fita 1. Hi ha els models del protocol, la projecció censurada, la sessió de
-partida i el servidor de WebSocket, i s'hi pot jugar una partida sencera d'1 contra 1.
+Funciona per a la fita 2. Hi ha els models del protocol, la projecció censurada, la sessió de
+partida i el servidor de WebSocket, i s'hi pot jugar una partida sencera d'1 contra 1 amb
+l'escala del truc. La projecció ensenya l'aposta en curs (`bet_level`, `pending_bet`,
+`bet_value`, `pending_bet_value`), i la sessió tradueix cada pujada, acceptació i rebuig al seu
+`GameEvent` propi.
 
 Tot viu en memòria: no hi ha ni persistència, ni reconnexió, ni temporitzadors, ni lobby.
 Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).

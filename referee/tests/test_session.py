@@ -4,10 +4,11 @@ from random import Random
 
 import pytest
 
-from truc_engine.actions import PlayCard
+from truc_engine.actions import Accept, Decline, PlayCard, RaiseBet
+from truc_engine.betting import BetLevel
 from truc_engine.errors import IllegalActionError
 from truc_engine.state import NUM_SEATS, Phase, opponent
-from truc_referee.messages import EventKind
+from truc_referee.messages import EventKind, GameEvent
 from truc_referee.session import GameFullError, GameSession
 
 
@@ -153,3 +154,74 @@ def test_the_session_view_is_the_censored_one() -> None:
         assert view.seat == seat
         assert view.holding == session.state.holdings[seat]
         assert set(view.holding) & set(session.state.holdings[opponent(seat)]) == set()
+
+
+# --------------------------------------------------------------------------
+# Apostes
+# --------------------------------------------------------------------------
+
+
+def test_raising_reports_a_bet_raised_event() -> None:
+    session = _session()
+    seat = session.state.to_act
+    events = session.submit(seat, RaiseBet(level=BetLevel.TRUC))
+    assert [event.kind for event in events] == [EventKind.BET_RAISED]
+    assert events[0].seat == seat
+    assert events[0].bet is BetLevel.TRUC
+    assert events[0].message.endswith("canta truc.")
+
+
+def test_accepting_reports_a_bet_accepted_event_with_its_value() -> None:
+    session = _session()
+    seat = session.state.to_act
+    session.submit(seat, RaiseBet(level=BetLevel.TRUC))
+    events = session.submit(opponent(seat), Accept())
+    assert [event.kind for event in events] == [EventKind.BET_ACCEPTED]
+    assert events[0].bet is BetLevel.TRUC
+    assert "3 punts" in events[0].message
+    assert session.state.bet_level is BetLevel.TRUC
+
+
+def test_only_the_responder_can_act_while_a_bet_is_pending() -> None:
+    session = _session()
+    seat = session.state.to_act
+    session.submit(seat, RaiseBet(level=BetLevel.TRUC))
+    before = session.state
+    with pytest.raises(IllegalActionError, match="No és el torn"):
+        session.submit(seat, Accept())
+    assert session.state == before
+
+
+def test_declining_reports_a_bet_declined_event_and_ends_the_hand() -> None:
+    session = _session()
+    seat = session.state.to_act
+    session.submit(seat, RaiseBet(level=BetLevel.TRUC))
+    events = session.submit(opponent(seat), Decline())
+    kinds = [event.kind for event in events]
+    assert kinds[0] is EventKind.BET_DECLINED
+    assert EventKind.HAND_RESOLVED in kinds
+    assert EventKind.HAND_DEALT in kinds
+
+    resolved = next(event for event in events if event.kind is EventKind.HAND_RESOLVED)
+    assert resolved.winner == seat
+    assert resolved.points == 1
+    assert resolved.message.endswith("suma 1 punt (1-0).") or resolved.message.endswith(
+        "suma 1 punt (0-1)."
+    )
+
+
+def test_hand_resolved_reports_the_actual_points_won_with_a_bet_in_play() -> None:
+    session = _session()
+    seat = session.state.to_act
+    session.submit(seat, RaiseBet(level=BetLevel.TRUC))
+    session.submit(opponent(seat), Accept())
+
+    events: tuple[GameEvent, ...] = ()
+    while not any(event.kind is EventKind.HAND_RESOLVED for event in events):
+        card = session.state.holdings[session.state.to_act][0]
+        events = session.submit(session.state.to_act, PlayCard(card=card))
+
+    resolved = next(event for event in events if event.kind is EventKind.HAND_RESOLVED)
+    assert resolved.points == 3
+    assert "suma 3 punts" in resolved.message
+    assert sum(session.state.scores) == 3

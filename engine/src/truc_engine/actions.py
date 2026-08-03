@@ -1,18 +1,15 @@
 """Accions que un jugador pot fer.
 
-Ara mateix només se'n pot fer una: jugar una carta. La fita 1 no implementa el
-sistema d'apostes (vegeu la capçalera de docs/game-rules.md).
-
-`PlayCard` ja porta el camp discriminant `kind`, de manera que quan arribin
-`CallTruc`, `Accept`, `Decline` i `RaiseBet` n'hi haurà prou d'afegir-les a la
-unió: ni `GameState` ni les signatures de `legal_actions()` i `apply_action()`
-no s'han de tocar.
+Jugar una carta, o moure's per l'escala del truc: pujar l'aposta, veure-la o
+no veure-la. `PlayCard` i `RaiseBet` porten el camp discriminant `kind`, i
+`Action` n'és la unió discriminada.
 """
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
+from truc_engine.betting import BET_LEVEL_LABEL, BetLevel
 from truc_engine.cards import Card
 
 
@@ -28,9 +25,46 @@ class PlayCard(BaseModel):
         return f"juga {self.card}"
 
 
-type Action = PlayCard
-"""Unió de totes les accions.
+class RaiseBet(BaseModel):
+    """Pujar l'aposta al graó següent de l'escala.
 
-De moment té un sol membre. Quan n'hi hagi més serà una unió discriminada per
-`kind`: `PlayCard | CallTruc | Accept | Decline | RaiseBet`.
-"""
+    `level` és sempre el graó immediatament superior al que ja hi ha en joc
+    (`next_bet()` d'`engine.betting`): les pujades han de ser graduals. Es
+    porta explícit i no implícit perquè el missatge del protocol s'entengui
+    sense recalcular regles, i perquè `apply_action()` rebutgi una acció
+    construïda sobre una vista antiga.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal["raise_bet"] = "raise_bet"
+    level: BetLevel
+
+    def __str__(self) -> str:
+        return f"canta {BET_LEVEL_LABEL[self.level]}"
+
+
+class Accept(BaseModel):
+    """Veure l'aposta pendent: puja el valor del truc i segueix la mà."""
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal["accept"] = "accept"
+
+    def __str__(self) -> str:
+        return "veu"
+
+
+class Decline(BaseModel):
+    """No veure l'aposta pendent: s'acaba la mà a favor de qui l'ha cantada."""
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal["decline"] = "decline"
+
+    def __str__(self) -> str:
+        return "no veu"
+
+
+type Action = Annotated[PlayCard | RaiseBet | Accept | Decline, Field(discriminator="kind")]
+"""Unió discriminada per `kind` de totes les accions."""

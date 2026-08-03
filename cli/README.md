@@ -41,15 +41,21 @@ Entre torn i torn de dos humans hi ha una pantalla de relleu que neteja el termi
 
 El client **no aplica cap regla**. Les opcions que ofereix surten sempre de `PlayerView.legal_actions`, que ve del servidor; aquí no es calcula mai si una jugada val. Quan un seient és una màquina, qui hi seu és un `truc_ai.Agent`: `PlayerView` en compleix el `Protocol AgentView` per estructura, sense que `ai` hagi d'importar aquest paquet ni `referee` (decisió 008 de [docs/decisions.md](../docs/decisions.md)).
 
-De `truc-engine` només se n'agafen els tipus del domini (`Card`, `Suit`, `Phase`) per pintar-los. No s'hi criden ni `legal_actions()` ni `apply_action()`.
+De `truc-engine` només se n'agafen els tipus del domini (`Card`, `Suit`, `Phase`, `BetLevel`) i
+l'etiqueta de cada graó (`BET_LEVEL_LABEL`) per pintar-los. No s'hi criden ni `legal_actions()`
+ni `apply_action()`.
 
 ## Abast
 
-Fita 1 (1 contra 1, sense apostes) més la seva ampliació de la fita 3: qualsevol dels dos
-seients pot ser un humà o un agent del catàleg d'`ai`. Qui guanya la mà suma 1 punt.
+Fita 2: 1 contra 1 amb l'escala del truc, més l'ampliació de la fita 3 (qualsevol dels dos
+seients pot ser un humà o un agent del catàleg d'`ai`). Qui guanya el truc de la mà suma els
+punts que valia l'aposta.
 
-Quan hi hagi el sistema d'apostes, `choose_card()` haurà de separar les accions per `kind` i oferir el truc a part de les cartes.
+`choose_action()` (a `main.py`) separa les accions de `legal_actions` per `kind`: numera les
+cartes i ofereix les apostes amb una lletra, `[t]`/`[r]` per pujar segons si s'obre la ronda o
+es respon, `[v]`/`[n]` per veure o no veure. `render.render_bet()` ensenya el valor del truc en
+curs i, si n'hi ha, l'aposta pendent de resposta.
 
 ## Estat
 
-Funciona. S'hi pot jugar una partida sencera fins a la puntuació objectiu.
+Funciona. S'hi pot jugar una partida sencera fins a la puntuació objectiu, amb apostes.

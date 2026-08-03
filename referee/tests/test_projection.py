@@ -9,9 +9,10 @@ from random import Random
 
 import pytest
 
+from truc_engine.betting import bet_value
 from truc_engine.deal import new_game, start_hand
 from truc_engine.rules import apply_action, legal_actions
-from truc_engine.state import NUM_SEATS, GameState, Phase, opponent
+from truc_engine.state import ACTIVE_PHASES, NUM_SEATS, GameState, Phase, opponent
 from truc_referee.projection import project
 
 
@@ -67,9 +68,10 @@ def test_a_view_shows_how_many_cards_the_opponent_holds() -> None:
 
 
 def test_only_the_seat_to_act_is_told_it_is_its_turn() -> None:
+    """`Phase.PLAYING` i `Phase.BETTING` són les úniques fases amb algú a qui li toca."""
     for state in _states_of_a_whole_game(3):
         turns = [project(state, seat, game_id="g").your_turn for seat in range(NUM_SEATS)]
-        expected = 1 if state.phase is Phase.PLAYING else 0
+        expected = 1 if state.phase in ACTIVE_PHASES else 0
         assert sum(turns) == expected
 
 
@@ -101,3 +103,17 @@ def test_public_scoreboard_fields_match_the_state() -> None:
         assert view.hand_number == state.hand_number
         assert view.phase is state.phase
         assert view.game_winner == state.game_winner
+
+
+def test_the_bet_in_play_is_public_to_both_seats() -> None:
+    """El nivell de l'aposta i el que val no es censuren: s'han cantat en veu alta."""
+    for state in _states_of_a_whole_game(7):
+        for seat in range(NUM_SEATS):
+            view = project(state, seat, game_id="g")
+            assert view.bet_level is state.bet_level
+            assert view.pending_bet is state.pending_bet
+            assert view.bet_value == bet_value(state.bet_level, state.target_score)
+            if state.pending_bet is None:
+                assert view.pending_bet_value is None
+            else:
+                assert view.pending_bet_value == bet_value(state.pending_bet, state.target_score)

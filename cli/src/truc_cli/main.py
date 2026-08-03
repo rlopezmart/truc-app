@@ -23,8 +23,9 @@ from websockets.asyncio.client import ClientConnection, connect
 
 from truc_ai import AGENT_NAMES, Agent, build_agent
 from truc_cli import render
-from truc_engine.actions import PlayCard
-from truc_engine.state import NUM_SEATS, Seat
+from truc_engine.actions import Accept, Action, Decline, PlayCard, RaiseBet
+from truc_engine.betting import BET_LEVEL_LABEL
+from truc_engine.state import NUM_SEATS, Phase, Seat
 from truc_referee.messages import (
     ActionRejected,
     GameEvent,
@@ -102,20 +103,39 @@ async def ask(prompt: str) -> str:
     return await asyncio.to_thread(input, prompt)
 
 
-async def choose_card(view: PlayerView) -> PlayCard:
-    """Pregunta quina carta es juga, fins que en digui una de vàlida.
+async def choose_action(view: PlayerView) -> Action:
+    """Pregunta quina acció es fa, fins que en digui una de vàlida.
 
     Les opcions surten de `view.legal_actions`, que ve del servidor: el client
-    no calcula mai per si mateix què és legal.
+    no calcula mai per si mateix què és legal. Les cartes es numeren i les
+    apostes es trien amb una lletra, totes en una sola pregunta.
     """
-    # Avui `Action` només té `PlayCard`. Quan hi hagi les accions d'aposta,
-    # aquí caldrà separar-les per `kind` i oferir-les a part de les cartes.
-    playable: list[PlayCard] = list(view.legal_actions)
+    playable = [action for action in view.legal_actions if isinstance(action, PlayCard)]
+    raise_bet = next((a for a in view.legal_actions if isinstance(a, RaiseBet)), None)
+    accept = next((a for a in view.legal_actions if isinstance(a, Accept)), None)
+    decline = next((a for a in view.legal_actions if isinstance(a, Decline)), None)
+
+    options: dict[str, Action] = {str(index): card for index, card in enumerate(playable, 1)}
+    hints = [f"[1-{len(playable)}] jugar carta"] if playable else []
+
+    if raise_bet is not None:
+        label = BET_LEVEL_LABEL[raise_bet.level]
+        letter, verb = ("r", "puja a") if view.phase is Phase.BETTING else ("t", "canta")
+        options[letter] = raise_bet
+        hints.append(f"[{letter}] {verb} {label}")
+    if accept is not None:
+        options["v"] = accept
+        hints.append("[v] veure")
+    if decline is not None:
+        options["n"] = decline
+        hints.append("[n] no veure")
+
+    prompt = f"Què fas? {'   '.join(hints)} "
     while True:
-        answer = (await ask(f"Quina carta jugues? [1-{len(playable)}] ")).strip()
-        if answer.isdigit() and 1 <= int(answer) <= len(playable):
-            return playable[int(answer) - 1]
-        print("  Tria un dels números de la llista.")
+        answer = (await ask(prompt)).strip().lower()
+        if answer in options:
+            return options[answer]
+        print("  Tria una de les opcions.")
 
 
 async def first_views(sockets: dict[Seat, ClientConnection]) -> dict[Seat, PlayerView]:
@@ -165,7 +185,7 @@ async def play_game(
                 print()
                 pending = []
 
-            action = await choose_card(views[seat])
+            action = await choose_action(views[seat])
         else:
             # `PlayerView` compleix `AgentView` per estructura (invariant 2).
             action = agent.choose_action(views[seat])

@@ -7,11 +7,13 @@ una regla del joc (invariant 3 de `CLAUDE.md`).
 
 from random import Random
 
-from truc_engine.actions import Action
+from truc_engine.actions import Accept, Action, Decline, PlayCard, RaiseBet
+from truc_engine.betting import bet_value
 from truc_engine.deal import new_game, start_hand
 from truc_engine.errors import IllegalActionError
 from truc_engine.rules import apply_action
 from truc_engine.state import (
+    ACTIVE_PHASES,
     DEFAULT_TARGET_SCORE,
     NUM_SEATS,
     GameState,
@@ -85,7 +87,7 @@ class GameSession:
         Llança `IllegalActionError` si no és el torn d'aquest seient o si
         l'acció no és legal. Quan això passa l'estat es queda igual.
         """
-        if self._state.phase is not Phase.PLAYING:
+        if self._state.phase not in ACTIVE_PHASES:
             msg = "Ara mateix no s'accepten accions en aquesta partida."
             raise IllegalActionError(msg)
         if self._state.to_act != seat:
@@ -116,6 +118,41 @@ class GameSession:
         action: Action,
     ) -> list[GameEvent]:
         """Tradueix una transició a esdeveniments, sense revelar res d'ocult."""
+        events = self._action_events(before, after, seat, action)
+
+        if after.phase in (Phase.HAND_OVER, Phase.GAME_OVER):
+            events.append(self._hand_resolved_event(before, after))
+
+        if after.phase is Phase.GAME_OVER:
+            events.append(self._game_resolved_event(after))
+
+        return events
+
+    def _action_events(
+        self,
+        before: GameState,
+        after: GameState,
+        seat: Seat,
+        action: Action,
+    ) -> list[GameEvent]:
+        """Els esdeveniments que expliquen l'acció en si, sense la mà ni la partida."""
+        match action:
+            case PlayCard():
+                return self._play_card_events(before, after, seat, action)
+            case RaiseBet():
+                return [self._raise_bet_event(seat, action)]
+            case Accept():
+                return [self._accept_event(seat, after)]
+            case Decline():  # pragma: no branch - `Action` és una unió exhaustiva
+                return [self._decline_event(seat)]
+
+    def _play_card_events(
+        self,
+        before: GameState,
+        after: GameState,
+        seat: Seat,
+        action: PlayCard,
+    ) -> list[GameEvent]:
         events = [
             GameEvent(
                 kind=EventKind.CARD_PLAYED,
@@ -139,30 +176,53 @@ class GameSession:
                 )
             )
 
-        if after.phase in (Phase.HAND_OVER, Phase.GAME_OVER):
-            assert after.hand_winner is not None
-            events.append(
-                GameEvent(
-                    kind=EventKind.HAND_RESOLVED,
-                    winner=after.hand_winner,
-                    message=(
-                        f"{self.name_of(after.hand_winner)} guanya la mà i suma 1 punt "
-                        f"({after.scores[0]}-{after.scores[1]})."
-                    ),
-                )
-            )
-
-        if after.phase is Phase.GAME_OVER:
-            assert after.game_winner is not None
-            events.append(
-                GameEvent(
-                    kind=EventKind.GAME_RESOLVED,
-                    winner=after.game_winner,
-                    message=(
-                        f"{self.name_of(after.game_winner)} guanya la partida "
-                        f"{after.scores[0]}-{after.scores[1]}."
-                    ),
-                )
-            )
-
         return events
+
+    def _raise_bet_event(self, seat: Seat, action: RaiseBet) -> GameEvent:
+        return GameEvent(
+            kind=EventKind.BET_RAISED,
+            seat=seat,
+            bet=action.level,
+            message=f"{self.name_of(seat)} {action}.",
+        )
+
+    def _accept_event(self, seat: Seat, after: GameState) -> GameEvent:
+        value = bet_value(after.bet_level, after.target_score)
+        return GameEvent(
+            kind=EventKind.BET_ACCEPTED,
+            seat=seat,
+            bet=after.bet_level,
+            message=f"{self.name_of(seat)} veu. El truc va a {value} punts.",
+        )
+
+    def _decline_event(self, seat: Seat) -> GameEvent:
+        return GameEvent(
+            kind=EventKind.BET_DECLINED,
+            seat=seat,
+            message=f"{self.name_of(seat)} no veu.",
+        )
+
+    def _hand_resolved_event(self, before: GameState, after: GameState) -> GameEvent:
+        winner = after.hand_winner
+        assert winner is not None  # pragma: no cover - invariant de HAND_OVER/GAME_OVER
+        points = after.scores[winner] - before.scores[winner]
+        return GameEvent(
+            kind=EventKind.HAND_RESOLVED,
+            winner=winner,
+            points=points,
+            message=(
+                f"{self.name_of(winner)} guanya la mà i suma {points} "
+                f"{'punt' if points == 1 else 'punts'} ({after.scores[0]}-{after.scores[1]})."
+            ),
+        )
+
+    def _game_resolved_event(self, after: GameState) -> GameEvent:
+        winner = after.game_winner
+        assert winner is not None  # pragma: no cover - invariant de GAME_OVER
+        return GameEvent(
+            kind=EventKind.GAME_RESOLVED,
+            winner=winner,
+            message=(
+                f"{self.name_of(winner)} guanya la partida {after.scores[0]}-{after.scores[1]}."
+            ),
+        )

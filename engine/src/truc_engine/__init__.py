@@ -5,7 +5,15 @@ i sense aleatorietat pròpia. Aquest mòdul reexporta l'API pública; la resta d
 mòduls es consideren detall d'implementació.
 """
 
-from truc_engine.actions import Action, PlayCard
+from truc_engine.actions import Accept, Action, Decline, PlayCard, RaiseBet
+from truc_engine.betting import (
+    BET_LADDER,
+    BET_LEVEL_LABEL,
+    BET_POINTS,
+    BetLevel,
+    bet_value,
+    next_bet,
+)
 from truc_engine.cards import DECK, Card, Rank, Suit
 from truc_engine.deal import new_game, start_hand
 from truc_engine.errors import IllegalActionError
@@ -13,6 +21,7 @@ from truc_engine.hierarchy import HIERARCHY, strength
 from truc_engine.rules import apply_action, legal_actions
 from truc_engine.scoring import hand_winner, trick_results
 from truc_engine.state import (
+    ACTIVE_PHASES,
     CARDS_PER_HAND,
     DEFAULT_TARGET_SCORE,
     NUM_SEATS,
@@ -29,28 +38,38 @@ from truc_engine.tricks import resolve_trick
 __version__ = "0.1.0"
 
 __all__ = [
+    "ACTIVE_PHASES",
+    "BET_LADDER",
+    "BET_LEVEL_LABEL",
+    "BET_POINTS",
     "CARDS_PER_HAND",
     "DECK",
     "DEFAULT_TARGET_SCORE",
     "HIERARCHY",
     "NUM_SEATS",
     "TRICKS_PER_HAND",
+    "Accept",
     "Action",
+    "BetLevel",
     "Card",
+    "Decline",
     "GameState",
     "IllegalActionError",
     "Phase",
     "PlayCard",
     "PlayedCard",
+    "RaiseBet",
     "Rank",
     "Seat",
     "Suit",
     "Trick",
     "__version__",
     "apply_action",
+    "bet_value",
     "hand_winner",
     "legal_actions",
     "new_game",
+    "next_bet",
     "opponent",
     "resolve_trick",
     "start_hand",

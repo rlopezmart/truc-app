@@ -9,8 +9,8 @@ from truc_engine.actions import Action
 class RandomAgent:
     """No mira mai de quin tipus és l'acció.
 
-    Per això continuarà sent vàlid quan `engine` afegeixi `CallTruc`,
-    `Accept`, `Decline` i `RaiseBet`: aquest agent no els haurà de conèixer.
+    Per això és igual de vàlid ara que `legal_actions` també pot tornar
+    `RaiseBet`, `Accept` i `Decline`, sense haver-lo tocat.
     """
 
     name = "dummy"
