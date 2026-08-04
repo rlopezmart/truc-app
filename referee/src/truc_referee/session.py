@@ -18,6 +18,7 @@ from truc_engine.actions import (
     RaiseTruc,
 )
 from truc_engine.betting import envit_value, truc_value
+from truc_engine.cards import Card
 from truc_engine.deal import new_game, start_hand
 from truc_engine.errors import IllegalActionError
 from truc_engine.rules import apply_action
@@ -36,6 +37,12 @@ from truc_referee.projection import project
 
 class GameFullError(Exception):
     """S'ha demanat seient en una partida que ja té tots els seients ocupats."""
+
+
+def _pair_text(cards: tuple[Card, Card]) -> str:
+    """Dues cartes d'una parella d'envit, en una frase: `5 de copes i 6 de bastos`."""
+    first, second = cards
+    return f"{first} i {second}"
 
 
 class GameSession:
@@ -255,10 +262,18 @@ class GameSession:
         if showdown is None:
             message = f"{self.name_of(winner)} s'emporta {points} {unit} d'envit: no s'han vist."
         else:
-            message = f"{self.name_of(showdown.opener)} ensenya {showdown.opener_value} d'envit."
-            if showdown.responder_value is not None:
+            opener_cards = _pair_text(showdown.opener_pair)
+            message = (
+                f"{self.name_of(showdown.opener)} ensenya {opener_cards} "
+                f"({showdown.opener_value} d'envit)."
+            )
+            if showdown.responder_pair is not None and showdown.responder_value is not None:
                 responder = opponent(showdown.opener)
-                message += f" {self.name_of(responder)} el supera amb {showdown.responder_value}."
+                responder_cards = _pair_text(showdown.responder_pair)
+                message += (
+                    f" {self.name_of(responder)} el supera amb {responder_cards} "
+                    f"({showdown.responder_value})."
+                )
             message += f" {self.name_of(winner)} s'emporta {points} {unit}."
 
         return GameEvent(
