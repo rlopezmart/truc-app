@@ -123,21 +123,36 @@ ENVIT_LEVEL_LABEL: Final[Mapping[EnvitLevel, str]] = {
 seu nom."""
 
 
-def envit_raises(level: EnvitLevel) -> tuple[EnvitLevel, ...]:
-    """Tots els graons per damunt de `level`: les pujades d'envits no han de ser graduals.
-
-    `UN_PUNT` no hi surt mai: ningú el pot cantar, només s'hi arriba rebutjant la
-    primera proposta.
-    """
-    index = ENVIT_LADDER.index(level)
-    return tuple(rung for rung in ENVIT_LADDER[index + 1 :] if rung is not EnvitLevel.UN_PUNT)
-
-
 def envit_value(level: EnvitLevel, target_score: int, scores: tuple[int, int]) -> int:
     """Els punts que val l'envit de la mà si es guanya amb l'aposta a `level`."""
     if level is EnvitLevel.LA_FALTA:
         return target_score - max(scores)
     return ENVIT_POINTS[level]
+
+
+def envit_raises(
+    level: EnvitLevel, *, target_score: int, scores: tuple[int, int]
+) -> tuple[EnvitLevel, ...]:
+    """Tots els graons per damunt de `level` que encara tenen sentit cantar.
+
+    Les pujades d'envits no han de ser graduals: en principi hi ha tots els
+    graons per damunt de `level`. `UN_PUNT` no hi surt mai: ningú el pot
+    cantar, només s'hi arriba rebutjant la primera proposta.
+
+    Com que *la falta* depèn del marcador, cap al final de la partida pot
+    valer menys que un graó de valor fix. Quan és així, aquest graó deixa de
+    ser una opció: no té sentit poder pujar a una aposta que val tant o més
+    que apostar-ho tot. `LA_FALTA` sempre hi és, per petit que sigui el seu
+    valor.
+    """
+    index = ENVIT_LADDER.index(level)
+    rungs = (rung for rung in ENVIT_LADDER[index + 1 :] if rung is not EnvitLevel.UN_PUNT)
+    falta_value = envit_value(EnvitLevel.LA_FALTA, target_score, scores)
+    return tuple(
+        rung
+        for rung in rungs
+        if rung is EnvitLevel.LA_FALTA or envit_value(rung, target_score, scores) < falta_value
+    )
 
 
 def declined_envit_level(level: EnvitLevel) -> EnvitLevel:

@@ -70,7 +70,8 @@ def _envit_raise_actions(state: GameState) -> tuple[Action, ...]:
     """Els `RaiseEnvit` disponibles per qui té el torn, si la finestra és oberta."""
     if not _envit_window_open(state, state.to_act):
         return ()
-    return tuple(RaiseEnvit(level=level) for level in envit_raises(state.envit_level))
+    levels = envit_raises(state.envit_level, target_score=state.target_score, scores=state.scores)
+    return tuple(RaiseEnvit(level=level) for level in levels)
 
 
 def _truc_betting_response_actions(state: GameState) -> tuple[Action, ...]:
@@ -89,7 +90,8 @@ def _envit_betting_response_actions(state: GameState) -> tuple[Action, ...]:
         msg = "Estat a Phase.ENVIT_BETTING sense cap envit pendent."
         raise RuntimeError(msg)
     actions: tuple[Action, ...] = (AcceptEnvit(), DeclineEnvit())
-    return (*actions, *(RaiseEnvit(level=level) for level in envit_raises(state.pending_envit)))
+    levels = envit_raises(state.pending_envit, target_score=state.target_score, scores=state.scores)
+    return (*actions, *(RaiseEnvit(level=level) for level in levels))
 
 
 def _playing_actions(state: GameState) -> tuple[Action, ...]:

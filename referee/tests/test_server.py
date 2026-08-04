@@ -37,9 +37,16 @@ def _join(
 
 
 def _drain_to_view(socket: WebSocketTestSession) -> dict[str, Any]:
-    """Consumeix esdeveniments fins a la propera vista."""
+    """Consumeix esdeveniments fins a la propera vista.
+
+    Peta de seguida si el servidor rebutja l'acció: sense això, una acció que
+    la prova donava per legal però ja no ho és es queda esperant per sempre
+    una vista que no arribarà mai, en lloc de fallar amb un missatge clar.
+    """
     while True:
         message: dict[str, Any] = socket.receive_json()
+        if message["type"] == "action_rejected":
+            pytest.fail(f"el servidor ha rebutjat l'acció: {message['reason']}")
         if message["type"] == "player_view":
             return message
 
@@ -51,6 +58,8 @@ def _drain_events_and_view(
     events: list[dict[str, Any]] = []
     while True:
         message: dict[str, Any] = socket.receive_json()
+        if message["type"] == "action_rejected":
+            pytest.fail(f"el servidor ha rebutjat l'acció: {message['reason']}")
         if message["type"] == "player_view":
             return events, message
         if message["type"] == "game_event":
@@ -285,12 +294,18 @@ def test_a_declined_bet_ends_the_hand_over_the_wire(client: TestClient) -> None:
 
 def test_an_accepted_envit_shows_only_the_minimum_over_the_wire(client: TestClient) -> None:
     """El recompte dels envits arriba pel cable amb la forma exacta que mana la censura:
-    l'obridor sempre hi surt, el rival només si guanya."""
+    l'obridor sempre hi surt, el rival només si guanya.
+
+    Puntuació objectiu pròpia i alta (per damunt del fixture, `target_score=2`):
+    amb un objectiu tan baix, *la falta* val tan poc a l'inici que capa quins graons
+    es poden cantar (vegeu «Apostes en els envits» a docs/game-rules.md), i aquí
+    volem provar el recompte, no aquesta altra regla.
+    """
     with (
         client.websocket_connect("/ws/taula") as first,
         client.websocket_connect("/ws/taula") as second,
     ):
-        _join(first, "Anna")
+        _join(first, "Anna", target_score=24)
         _join(second, "Bernat")
         sockets = {0: first, 1: second}
         views = {0: _drain_to_view(first), 1: _drain_to_view(second)}

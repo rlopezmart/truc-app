@@ -102,25 +102,31 @@ def test_the_envit_ladder_matches_the_table_in_the_rules() -> None:
     assert ENVIT_POINTS[EnvitLevel.DOS_MES] == 6
 
 
+def _raises(
+    level: EnvitLevel, *, target_score: int = 24, scores: tuple[int, int] = (0, 0)
+) -> tuple[EnvitLevel, ...]:
+    return envit_raises(level, target_score=target_score, scores=scores)
+
+
 def test_envit_raises_never_offers_the_fictional_un_punt_rung() -> None:
     for level in (EnvitLevel.NONE, EnvitLevel.UN_PUNT, EnvitLevel.ENVIT, EnvitLevel.JO_ENVIT):
-        assert EnvitLevel.UN_PUNT not in envit_raises(level)
+        assert EnvitLevel.UN_PUNT not in _raises(level)
 
 
 def test_envit_raises_offers_every_rung_above_including_non_gradual_ones() -> None:
     """A diferència del truc, es pot saltar directament a qualsevol graó superior."""
-    assert envit_raises(EnvitLevel.NONE) == (
+    assert _raises(EnvitLevel.NONE) == (
         EnvitLevel.ENVIT,
         EnvitLevel.JO_ENVIT,
         EnvitLevel.DOS_MES,
         EnvitLevel.LA_FALTA,
     )
-    assert envit_raises(EnvitLevel.ENVIT) == (
+    assert _raises(EnvitLevel.ENVIT) == (
         EnvitLevel.JO_ENVIT,
         EnvitLevel.DOS_MES,
         EnvitLevel.LA_FALTA,
     )
-    assert envit_raises(EnvitLevel.LA_FALTA) == ()
+    assert _raises(EnvitLevel.LA_FALTA) == ()
 
 
 def test_la_falta_is_worth_the_difference_to_the_target_score() -> None:
@@ -133,6 +139,35 @@ def test_la_falta_can_be_worth_less_than_dos_mes_near_the_end_of_the_game() -> N
     value = envit_value(EnvitLevel.LA_FALTA, target_score=24, scores=(22, 20))
     assert value == 2
     assert value < ENVIT_POINTS[EnvitLevel.DOS_MES]
+
+
+def test_envit_raises_drops_fixed_rungs_worth_at_least_la_falta() -> None:
+    """Si la falta val 3, ni jo envit (4) ni dos mes (6) es poden cantar."""
+    assert envit_value(EnvitLevel.LA_FALTA, target_score=24, scores=(21, 10)) == 3
+    assert _raises(EnvitLevel.NONE, scores=(21, 10)) == (
+        EnvitLevel.ENVIT,
+        EnvitLevel.LA_FALTA,
+    )
+
+
+def test_envit_raises_drops_a_rung_tied_with_la_falta() -> None:
+    """«Igual o inferior» exclou també l'empat: dos mes val 6, com la falta."""
+    assert envit_value(EnvitLevel.LA_FALTA, target_score=24, scores=(18, 10)) == 6
+    assert _raises(EnvitLevel.NONE, scores=(18, 10)) == (
+        EnvitLevel.ENVIT,
+        EnvitLevel.JO_ENVIT,
+        EnvitLevel.LA_FALTA,
+    )
+
+
+def test_envit_raises_keeps_only_la_falta_when_it_is_worth_the_least() -> None:
+    assert envit_value(EnvitLevel.LA_FALTA, target_score=24, scores=(23, 10)) == 1
+    assert _raises(EnvitLevel.NONE, scores=(23, 10)) == (EnvitLevel.LA_FALTA,)
+
+
+def test_envit_raises_caps_a_counter_raise_too() -> None:
+    """El límit també s'aplica en respondre, no només en obrir la ronda."""
+    assert _raises(EnvitLevel.ENVIT, scores=(21, 10)) == (EnvitLevel.LA_FALTA,)
 
 
 def test_declined_envit_level_is_un_punt_only_for_the_first_proposal() -> None:
