@@ -548,7 +548,8 @@ No són alternatives excloents: comparteixen infraestructura i cadascuna fa mill
   `arena.py`)
 - Taula exacta d'equitat d'envits (§1.3) i taula de doble mort del joc de cartes (§1.2(c)). (fet:
   `ai/tables/envit_equity.py`, `ai/tables/double_dummy.py`, decisió 015)
-- Un recorregut ràpid de l'arbre d'una mà amb prova de conformitat contra `engine`.
+- Un recorregut ràpid de l'arbre d'una mà amb prova de conformitat contra `engine`. (fet:
+  `ai/fasthand.py`; mesurat ~4-5× més ràpid, no les ≥50× d'aquesta secció — vegeu ai/README.md)
 - **Repartiments duplicats** per avaluar: jugar cada repartiment dues vegades amb els seients
   intercanviats. Redueix la variància de la comparació entre agents en un factor de ~4 i és el
   primer que has de tenir si vols mesurar res amb pocs milers de partides. (fet:

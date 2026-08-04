@@ -86,7 +86,8 @@ real del joc (§1). Només 1 contra 1 — el 2 contra 2 és una fita a part.
       `FROZEN_OPPONENTS`, `python -m truc_sim`
 - [x] `ai`: taula exacta d'equitat d'envits (§1.3) i taula de doble mort del joc de cartes (§1.2c),
       precalculades — `tables/envit_equity.py`, `tables/double_dummy.py` (decisió 015)
-- [ ] `ai`: recorregut ràpid de l'arbre d'una mà, amb prova de conformitat contra `engine`
+- [x] `ai`: recorregut ràpid de l'arbre d'una mà, amb prova de conformitat contra `engine`
+      (`fasthand.py`; ~4-5× més ràpid, no les ≥50× esperades — vegeu ai/README.md)
 - [ ] `ai`: agent de política paramètrica calibrat per millor resposta (opció D) — primer oponent
       decent i interpretable, i model d'oponent per als agents següents
 

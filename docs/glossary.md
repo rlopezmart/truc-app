@@ -81,3 +81,5 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | triple de força | `Triple` (`ai.tables.double_dummy`) | Les posicions a la jerarquia (1-15) de les tres cartes d'una mà, en ordre ascendent. Canonitza la mà pel doble mort |
 | triples de força possibles | `CANONICAL_TRIPLES` | Els 588 multiconjunts de força que apareixen en alguna mà real de 3 cartes |
 | guanyador del doble mort | `double_dummy_winner` | `ai/tables/double_dummy.py`. Jugant totes dues bandes de manera òptima |
+| recorregut ràpid d'una mà | `fasthand` | `ai/fasthand.py`. Traducció d'`engine.rules` a Python pla, sense Pydantic, per a la cerca |
+| estat ràpid d'una mà | `HandState` (`ai.fasthand`) | Àmbit d'una sola mà, no una partida sencera. `apply_action()` en retorna sempre un de nou |
