@@ -32,11 +32,23 @@ prova amb una vista falsa mínima, sense que `ai` hagi d'importar `referee` — 
   veure —del truc des de la fita 2, dels envits des de la fita 4— sense haver-lo tocat.
 - `catalog.py` — `AGENT_CATALOG` i `build_agent(name, rng)`, perquè un client pugui triar un
   agent pel seu nom (`dummy` per ara) sense conèixer la classe.
+- `tables/` — taules exactes precalculades (decisió 015 de
+  [docs/decisions.md](../docs/decisions.md)):
+  - `envit_equity.py` — `envit_win_probability(value, *, as_hand_leader)`: la probabilitat
+    exacta de guanyar l'envit, per als 22 valors possibles. Exhaustiu sobre les C(36,3) mans
+    possibles, sense Monte Carlo (ai/agent-approaches.md §1.3).
+  - `double_dummy.py` — `double_dummy_winner(mine, theirs, *, mine_is_hand_leader)`: qui guanya
+    el subjoc de només cartes amb informació perfecta, canonitzat per triple de força
+    (`CANONICAL_TRIPLES`, 588). Validat amb una prova de conformitat contra
+    `engine.apply_action()` de debò (ai/agent-approaches.md §1.2c).
+  - `build.py` — `python -m truc_ai.tables.build [envit|double-dummy|all]` regenera els fitxers
+    de `ai/src/truc_ai/data/`. No cal córrer-lo per fer-les servir: els fitxers ja hi són.
 
 ## Estat
 
-Interfície base i agent aleatori de referència fets. Falta l'agent MCTS. Vegeu
-[docs/ROADMAP.md](../docs/ROADMAP.md).
+Interfície base, agent aleatori de referència i les dues taules exactes (equitat d'envits,
+doble mort) fets. Falta el recorregut ràpid de l'arbre d'una mà i l'agent de política
+paramètrica. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).
 
 ## Enfocaments en estudi
 
