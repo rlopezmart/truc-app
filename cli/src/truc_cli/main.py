@@ -1,14 +1,18 @@
 """Client de terminal per jugar 1 contra 1 a la mateixa pantalla.
 
-Obre **dues** connexions, una per seient, i va ensenyant la del jugador que
-té el torn. Podria semblar més senzill obrir-ne una i portar els dos jugadors,
-però aleshores el client tindria a la mà les cartes de tots dos i li tocaria
-amagar-ne unes quantes. Amb dues connexions, cada seient rep del servidor la
-seva vista ja censurada i aquí no s'amaga res: només es tria quina de les dues
-es pinta (invariant 4 de `CLAUDE.md`).
+Amb `--player1`/`--player2` obre **dues** connexions, una per seient, i va
+ensenyant la del jugador que té el torn. Podria semblar més senzill obrir-ne
+una i portar els dos jugadors, però aleshores el client tindria a la mà les
+cartes de tots dos i li tocaria amagar-ne unes quantes. Amb dues connexions,
+cada seient rep del servidor la seva vista ja censurada i aquí no s'amaga res:
+només es tria quina de les dues es pinta (invariant 4 de `CLAUDE.md`).
+
+Amb `--opponent` n'hi ha prou amb **una sola** connexió: és el `referee` qui
+seu el bot i el condueix (decisió 014), així que aquest client no en sap res
+més que la seva pròpia vista.
 
     uv run uvicorn truc_referee.server:app --reload    # en una terminal
-    uv run python -m truc_cli                          # en una altra
+    uv run python -m truc_cli --opponent dummy          # en una altra
 """
 
 import argparse
@@ -99,13 +103,23 @@ async def read_until_view(socket: ClientConnection) -> Incoming:
                 continue
 
 
-async def join(socket: ClientConnection, game_id: str, name: str, target_score: int | None) -> Seat:
+async def join(
+    socket: ClientConnection,
+    game_id: str,
+    name: str,
+    target_score: int | None,
+    opponent: str | None = None,
+) -> Seat:
     """Demana seient i espera el `Welcome` que diu quin ha tocat.
 
     `target_score` només es té en compte si encara no existeix la partida.
+    `opponent` demana al `referee` que seu ell mateix un agent del catàleg al
+    seient que quedi lliure (decisió 014); sense això calen dues connexions.
     """
     await socket.send(
-        JoinGame(game_id=game_id, player_name=name, target_score=target_score).model_dump_json()
+        JoinGame(
+            game_id=game_id, player_name=name, target_score=target_score, opponent=opponent
+        ).model_dump_json()
     )
     while True:
         message = _SERVER_MESSAGE.validate_json(await socket.recv())
@@ -255,6 +269,48 @@ async def play_game(
     print(render.render_result(final, names))
 
 
+async def play_solo_game(socket: ClientConnection, names: tuple[str, str]) -> None:
+    """El bucle de la partida amb una sola connexió.
+
+    A l'altre seient hi pot haver un bot que ha assegut el `referee` (decisió
+    014) o, si ja hi esperava, un altre client de debò: aquí no cal
+    distingir-ho, perquè totes dues coses arriben pel mateix `PlayerView`. Mai
+    hi ha relleu de pantalla: només hi ha un humà mirant aquesta terminal.
+    Quan no és el nostre torn, ens limitem a esperar la propera vista —arribarà
+    quan qui sigui a l'altre seient hagi jugat.
+    """
+    incoming = await read_until_view(socket)
+    assert incoming.view is not None
+    view = incoming.view
+    pending = list(incoming.events)
+
+    while not render.is_over(view):
+        print(_CLEAR + render.render_view(view, names))
+        if pending:
+            print("El que ha passat:")
+            for event in pending:
+                print(render.render_event(event))
+            print()
+
+        if view.your_turn:
+            action = await choose_action(view)
+            await socket.send(PlayerAction(action=action).model_dump_json())
+
+        incoming = await read_until_view(socket)
+        if incoming.rejection is not None:
+            print(f"  El servidor ha rebutjat la jugada: {incoming.rejection}")
+            pending = []
+            continue
+        assert incoming.view is not None
+        pending = incoming.events
+        view = incoming.view
+
+    print(_CLEAR + render.render_view(view, names))
+    for event in pending:
+        print(render.render_event(event))
+    print(render.render_result(view, names))
+
+
 async def run(
     url: str,
     game_id: str,
@@ -278,6 +334,21 @@ async def run(
         await play_game(sockets, names, agents)
 
 
+async def run_solo(
+    url: str,
+    game_id: str,
+    name: str,
+    opponent: str,
+    target_score: int | None,
+) -> None:
+    """Una sola connexió: es demana al `referee` que segui ell mateix el bot (decisió 014)."""
+    async with connect(f"{url}/ws/{game_id}") as socket:
+        seat = await join(socket, game_id, name, target_score, opponent=opponent)
+        bot_name = f"Màquina ({opponent})"
+        names = (name, bot_name) if seat == 0 else (bot_name, name)
+        await play_solo_game(socket, names)
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     seat_choices = (_HUMAN, *AGENT_NAMES)
     parser = argparse.ArgumentParser(
@@ -293,6 +364,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--player2", choices=seat_choices, default=_HUMAN, help="qui seu al segon seient"
     )
     parser.add_argument(
+        "--opponent",
+        choices=AGENT_NAMES,
+        default=None,
+        help="obre una sola connexió i demana al referee que segui aquest agent "
+        "(decisió 014); incompatible amb --player1/--player2",
+    )
+    parser.add_argument(
         "--target-score",
         type=int,
         default=None,
@@ -302,7 +380,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--seed", type=int, default=None, help="llavor dels agents, per repetir una partida"
     )
     parser.add_argument("--names", nargs=2, default=None, metavar="NOM")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.opponent is not None and (args.player1 != _HUMAN or args.player2 != _HUMAN):
+        parser.error("--opponent no es pot combinar amb --player1/--player2.")
+    return args
 
 
 def _default_names(seats: tuple[str, str]) -> tuple[str, str]:
@@ -316,13 +397,20 @@ def _default_names(seats: tuple[str, str]) -> tuple[str, str]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
-    seats = (str(args.player1), str(args.player2))
-    names = (
-        (str(args.names[0]), str(args.names[1]))
-        if args.names is not None
-        else _default_names(seats)
-    )
     try:
+        if args.opponent is not None:
+            name = str(args.names[0]) if args.names is not None else "Jugador 1"
+            asyncio.run(
+                run_solo(args.url, args.game_id, name, str(args.opponent), args.target_score)
+            )
+            return 0
+
+        seats = (str(args.player1), str(args.player2))
+        names = (
+            (str(args.names[0]), str(args.names[1]))
+            if args.names is not None
+            else _default_names(seats)
+        )
         asyncio.run(run(args.url, args.game_id, names, seats, args.target_score, args.seed))
     except KeyboardInterrupt:  # pragma: no cover - depèn del teclat
         print("\nPartida deixada a mitges.")
