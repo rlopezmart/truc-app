@@ -99,10 +99,11 @@ class EnvitShowdown(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     opener: Seat
-    opener_pair: tuple[Card, Card]
+    opener_pair: tuple[Card, ...]
+    """Una carta si la millor parella de l'obridor no lliga, dues si lliga."""
     opener_value: int
 
-    responder_pair: tuple[Card, Card] | None
+    responder_pair: tuple[Card, ...] | None
     """`None` si l'obridor guanya: el rival no ensenya res quan perd."""
 
     responder_value: int | None

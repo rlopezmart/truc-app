@@ -16,6 +16,7 @@ from truc_engine.envit import (
     PAIR_INDEXES,
     EnvitPair,
     best_envit,
+    contributing_cards,
     lliga,
     minimal_winning_pair,
     pair_value,
@@ -116,6 +117,34 @@ def test_a_non_matching_pair_is_worth_the_higher_card() -> None:
 
 
 # --------------------------------------------------------------------------
+# Quines cartes fan realment el valor d'una parella.
+# --------------------------------------------------------------------------
+
+
+def test_a_matching_pair_is_made_of_both_cards() -> None:
+    a, b = card(Rank.AS, Suit.BASTOS), card(Rank.SIS, Suit.BASTOS)
+    assert contributing_cards(a, b) == (a, b)
+
+
+def test_a_non_matching_pair_is_made_of_only_the_higher_card() -> None:
+    """L'altra carta no hi ha comptat per a res: no s'ha de mostrar mai."""
+    a, b = card(Rank.SIS, Suit.OROS), card(Rank.AS, Suit.COPES)
+    assert contributing_cards(a, b) == (a,)
+    a, b = card(Rank.AS, Suit.COPES), card(Rank.SIS, Suit.OROS)
+    assert contributing_cards(a, b) == (b,)
+
+
+def test_a_non_matching_tie_breaks_towards_the_first_card() -> None:
+    a, b = card(Rank.SIS, Suit.OROS), card(Rank.SIS, Suit.BASTOS)
+    assert contributing_cards(a, b) == (a,)
+
+
+def test_the_manilles_always_match_so_contributing_cards_is_always_both() -> None:
+    for other in DECK:
+        assert contributing_cards(_ONZE_BASTOS, other) == (_ONZE_BASTOS, other)
+
+
+# --------------------------------------------------------------------------
 # Els quatre exemples resolts del document.
 # --------------------------------------------------------------------------
 
@@ -154,15 +183,28 @@ def test_best_envit_picks_the_highest_value_pair() -> None:
 
 
 def test_ties_between_pairs_break_towards_the_first_pair_index() -> None:
-    """Tres sisos: les tres parelles valen 6. Sempre guanya la 0-1."""
+    """Tres sisos: les tres parelles valen 6, cap no lliga. Sempre guanya la
+    0-1, i com que no lliguen només compta la primera de les dues cartes."""
     hand = (card(Rank.SIS, Suit.OROS), card(Rank.SIS, Suit.BASTOS), card(Rank.SIS, Suit.COPES))
-    i, j = PAIR_INDEXES[0]
-    assert best_envit(hand).cards == (hand[i], hand[j])
+    i, _ = PAIR_INDEXES[0]
+    assert best_envit(hand).cards == (hand[i],)
 
 
 def test_best_envit_is_deterministic() -> None:
     hand = (card(Rank.AS, Suit.BASTOS), card(Rank.SIS, Suit.BASTOS), card(Rank.SET, Suit.COPES))
     assert best_envit(hand) == best_envit(hand)
+
+
+def test_best_envit_shows_a_single_card_when_no_pair_matches() -> None:
+    """Tres pals diferents, cap manilla: cap parella lliga."""
+    hand = (
+        card(Rank.AS, Suit.OROS),
+        card(Rank.SIS, Suit.ESPASES),
+        card(Rank.DOTZE, Suit.COPES),
+    )
+    best = best_envit(hand)
+    assert best.value == 6
+    assert best.cards == (card(Rank.SIS, Suit.ESPASES),)
 
 
 # --------------------------------------------------------------------------

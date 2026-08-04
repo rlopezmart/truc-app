@@ -62,13 +62,12 @@ def render_envit(view: PlayerView) -> str:
 
     Els teus envits es calculen sobre les teves cartes repartides: sempre es
     poden mostrar, encara que ja n'hagis jugat alguna (`your_envit` ve fet des
-    de `projection.py`, aquest mòdul no en calcula res).
+    de `projection.py`, aquest mòdul no en calcula res). Si la teva millor
+    parella no lliga, `your_envit.cards` en té només una: l'altra no hi ha
+    comptat per a res.
     """
-    card_a, card_b = view.your_envit.cards
-    lines = [
-        f"Els teus envits: {view.your_envit.value} "
-        f"({render_card_long(card_a)} + {render_card_long(card_b)})."
-    ]
+    cards = " + ".join(render_card_long(card) for card in view.your_envit.cards)
+    lines = [f"Els teus envits: {view.your_envit.value} ({cards})."]
     if view.envit_level is not EnvitLevel.NONE or view.pending_envit is not None:
         unit = "punt" if view.envit_value == 1 else "punts"
         line = f"Els envits van a {view.envit_value} {unit}."

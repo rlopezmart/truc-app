@@ -39,10 +39,12 @@ class GameFullError(Exception):
     """S'ha demanat seient en una partida que ja té tots els seients ocupats."""
 
 
-def _pair_text(cards: tuple[Card, Card]) -> str:
-    """Dues cartes d'una parella d'envit, en una frase: `5 de copes i 6 de bastos`."""
-    first, second = cards
-    return f"{first} i {second}"
+def _pair_text(cards: tuple[Card, ...]) -> str:
+    """Les cartes d'una parella d'envit, en una frase: `5 de copes i 6 de bastos`.
+
+    Una sola carta si la parella no lliga: aleshores és l'única que compta.
+    """
+    return " i ".join(str(card) for card in cards)
 
 
 class GameSession:

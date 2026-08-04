@@ -89,10 +89,11 @@ igual que qualsevol altre `JoinGame` mal format.
 `none`, `un_punt`, `envit`, `jo_envit`, `dos_mes` o `la_falta`; `un_punt` és fictici i no es pot
 cantar, només s'hi arriba quan es rebutja la primera proposta d'envits.
 
-`EnvitPair` és `{cards: [Card, Card], value: int}`. `EnvitShowdown` és `{opener: Seat, opener_pair:
-[Card, Card], opener_value: int, responder_pair: [Card, Card] | None, responder_value: int | None,
-winner: Seat}`: `responder_pair` i `responder_value` només són `null` quan l'obridor guanya —el
-rival no ensenya res quan perd.
+`EnvitPair` és `{cards: Card[], value: int}`. `cards` en té dues quan la parella *lliga*; si no
+lliga, només una —la de valor més alt, l'única que compta pel valor (game-rules.md, «Càlcul dels
+envits»). `EnvitShowdown` és `{opener: Seat, opener_pair: Card[], opener_value: int,
+responder_pair: Card[] | None, responder_value: int | None, winner: Seat}`: `responder_pair` i
+`responder_value` només són `null` quan l'obridor guanya —el rival no ensenya res quan perd.
 
 ### `GameEvent.kind`
 

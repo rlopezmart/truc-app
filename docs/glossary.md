@@ -63,7 +63,8 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | envit pendent de resposta | `pending_envit` | Nivell proposat, encara sense veure ni rebutjar |
 | qui no ha vist l'envit | `envit_declined_by` | A diferència del truc, no acaba la mà: els punts es paguen al tancament |
 | lligar (dues cartes) | `matches` | Mateix pal, o que una de les dues sigui l'onze de bastos o el deu d'oros |
-| parella d'envit | `EnvitPair` | Dues cartes i el seu valor d'envit |
+| parella d'envit | `EnvitPair` | Les cartes que fan un valor d'envit, i el valor que fan. Una sola carta si no lliguen |
+| cartes que fan el valor d'una parella | `contributing_cards` | Dues si lliguen, una —la de valor més alt— si no |
 | millor parella d'un jugador | `best_envit` | La de valor màxim entre les tres possibles d'una mà |
 | parella mínima que guanya | `minimal_winning_pair` | La de valor més baix que encara supera (o iguala, si és la mà) el valor mostrat per l'obridor |
 | cartes repartides a l'inici de la mà | `dealt` | Les 3 cartes originals de cada seient, calen per calcular envits encara que ja s'hagin jugat |

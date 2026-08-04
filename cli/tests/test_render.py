@@ -136,6 +136,15 @@ def test_the_envit_line_always_shows_your_own_value() -> None:
     assert "10 d'oros" in text
 
 
+def test_the_envit_line_shows_a_single_card_when_the_pair_does_not_match() -> None:
+    """Si la millor parella no lliga, `your_envit.cards` en té només una: no
+    s'ha d'inventar-hi una segona carta ni un `+` fantasma."""
+    view = _view(your_envit=EnvitPair(cards=(_DEU_OROS,), value=7))
+    text = render.render_envit(view)
+    assert "Els teus envits: 7 (10 d'oros)." in text
+    assert "+" not in text
+
+
 def test_the_envit_line_says_nothing_about_the_bet_if_nobody_has_envidat() -> None:
     text = render.render_envit(_view())
     assert "Els envits van a" not in text

@@ -76,11 +76,16 @@ def lliga(a: Card, b: Card) -> bool:
 
 
 class EnvitPair(BaseModel):
-    """Dues cartes i el valor d'envits que fan juntes."""
+    """Les cartes que fan un valor d'envits, i el valor que fan.
+
+    `cards` en té dues quan la parella *lliga*: totes dues hi compten. Quan no
+    lliga, només compta la de valor més alt (game-rules.md: «el valor d'envits
+    de la carta que té màxim valor»), i `cards` en té només una —l'altra no hi
+    ha jugat cap paper i no es mostra mai."""
 
     model_config = ConfigDict(frozen=True)
 
-    cards: tuple[Card, Card]
+    cards: tuple[Card, ...]
     value: int
 
 
@@ -95,9 +100,25 @@ def pair_value(a: Card, b: Card) -> int:
     return max(ENVIT_VALUE[a], ENVIT_VALUE[b])
 
 
+def contributing_cards(a: Card, b: Card) -> tuple[Card, ...]:
+    """Les cartes que realment fan el valor de `pair_value(a, b)`.
+
+    Si lliguen, totes dues: el valor és la suma de les dues. Si no, només la
+    de valor més alt: l'altra no hi compta per a res i no s'ha de mostrar mai
+    com si hi hagués aportat res. Un empat de valor es desempata cap a `a`,
+    perquè el resultat sigui determinista (invariant 1 de `CLAUDE.md`).
+    """
+    if lliga(a, b):
+        return (a, b)
+    return (a,) if ENVIT_VALUE[a] >= ENVIT_VALUE[b] else (b,)
+
+
 def _pairs(cards: tuple[Card, ...]) -> tuple[EnvitPair, ...]:
     return tuple(
-        EnvitPair(cards=(cards[i], cards[j]), value=pair_value(cards[i], cards[j]))
+        EnvitPair(
+            cards=contributing_cards(cards[i], cards[j]),
+            value=pair_value(cards[i], cards[j]),
+        )
         for i, j in PAIR_INDEXES
     )
 
