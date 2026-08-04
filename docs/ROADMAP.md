@@ -78,9 +78,9 @@ real del joc (§1). Només 1 contra 1 — el 2 contra 2 és una fita a part.
       la partida. Avui qui asseu l'agent és el `cli`, no el `referee` — vegeu decisió 008
 - [x] Que el `referee` admeti seure un agent en un seient sense passar per cap client
       (`JoinGame.opponent`, decisió 014; `cli --opponent` en dona l'ús d'una sola connexió)
-- [ ] `sim`: motor de partides de veritat — jugar N partides entre dos agents, amb llavor, i
+- [x] `sim`: motor de partides de veritat — jugar N partides entre dos agents, amb llavor, i
       repartiments duplicats (mateix repartiment amb els seients intercanviats) per reduir la
-      variància
+      variància (`match.py`: `play_game`, `play_duplicate`, `GameResult`)
 - [ ] `sim`: eina per executar experiments i mesurar la força d'un agent per comparació (partides
       entre agents, ancoratge a `RandomAgent`)
 - [ ] `ai`: taula exacta d'equitat d'envits (§1.3) i taula de doble mort del joc de cartes (§1.2c),
