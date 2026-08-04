@@ -43,12 +43,27 @@ prova amb una vista falsa mínima, sense que `ai` hagi d'importar `referee` — 
     `engine.apply_action()` de debò (ai/agent-approaches.md §1.2c).
   - `build.py` — `python -m truc_ai.tables.build [envit|double-dummy|all]` regenera els fitxers
     de `ai/src/truc_ai/data/`. No cal córrer-lo per fer-les servir: els fitxers ja hi són.
+- `fasthand.py` — recorregut ràpid de l'arbre d'**una mà**, en Python pla (cartes com a enters,
+  `HandState` amb `__slots__`, cap Pydantic pel mig): `new_hand()`, `legal_actions()`,
+  `apply_action()`. Traducció línia a línia d'`engine.rules`, validada amb una prova de
+  conformitat que la recorre en paral·lel amb `engine` de debò
+  (`ai/tests/test_fasthand_conformance.py`).
+
+  **Rendiment mesurat: ~4-5× més ràpid per acció que `engine`** (≈10 µs contra ≈45 µs),
+  no les ≥50× que apuntava com a objectiu ai/agent-approaches.md §3-A: `GameState.model_copy()`
+  de Pydantic v2 (Rust per sota) resulta ser més barat del que suposava l'estimació original,
+  així que hi ha menys marge a guanyar evitant-lo del que semblava. El gruix del cost restant
+  és construir un `HandState` nou a cada acció (`_clone()`, optimitzat amb `operator.attrgetter`
+  precalculat en lloc de `dataclasses.replace()`, que és més lent perquè inspecciona els camps
+  cada vegada). Conseqüència directa per a la fita 8: el bucle de calibratge (`sim.calibrate`)
+  ha de comptar amb menys mostres de les que un 50× hauria permès, no amb l'ordre de milions
+  d'iteracions que asumia el document de disseny.
 
 ## Estat
 
-Interfície base, agent aleatori de referència i les dues taules exactes (equitat d'envits,
-doble mort) fets. Falta el recorregut ràpid de l'arbre d'una mà i l'agent de política
-paramètrica. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).
+Interfície base, agent aleatori de referència, les dues taules exactes (equitat d'envits, doble
+mort) i el recorregut ràpid d'una mà fets. Falta l'agent de política paramètrica. Vegeu
+[docs/ROADMAP.md](../docs/ROADMAP.md).
 
 ## Enfocaments en estudi
 
