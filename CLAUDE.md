@@ -93,7 +93,7 @@ Aquestes regles són globals i no es negocien component a component.
 1. **El motor és pur i determinista.** `engine` no fa entrada/sortida, no té estat global i no genera aleatorietat pel seu compte: el generador s'injecta des de fora. Mateix estat + mateixa acció + mateixa llavor → mateix resultat, sempre.
 2. **El graf de dependències és un DAG amb `engine` a la base.** `engine` no importa res del projecte. `referee` importa `engine`. `ai` importa `engine`. `sim` importa `engine` i `ai`. `cli` importa `referee` i `ai`. Mai a l'inrevés.
 3. **L'IA és un client més.** L'agent es connecta pel mateix protocol que un humà i rep la mateixa vista censurada. No té accés privilegiat a l'estat complet. La dificultat es modula amb profunditat de cerca i soroll, mai amb informació extra.
-4. **El referee projecta, el client no filtra.** El servidor no envia mai cartes ocultes al client. La censura és una frontera de seguretat, no una decisió de presentació.
+4. **El referee projecta, el client no filtra.** El servidor no envia mai cartes ocultes al client. La censura és una frontera de seguretat, no una decisió de presentació. Què és públic i què no és una regla del joc: es calcula a `engine.project_seat()`; `referee` només hi afegeix `type` i `game_id` per construir el que viatja pel protocol.
 5. **L'estat del joc és immutable.** `apply_action` retorna un estat nou; no muta mai el que rep.
 
 ---

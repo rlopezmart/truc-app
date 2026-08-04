@@ -9,7 +9,9 @@ Paquet Python: `truc_referee`.
 - **No conté lògica de regles.** Si cal decidir si una jugada és legal, es pregunta a
   `engine`. El referee orquestra; no arbitra pel seu compte.
 - **Projecta, no filtra** (invariant 4). El servidor no envia mai cartes ocultes al client.
-  La censura és una frontera de seguretat, no una decisió de presentació.
+  La censura és una frontera de seguretat, no una decisió de presentació. Des de la decisió
+  013, la censura de debò —quina carta és pública, quina no— viu a `engine.project_seat()`;
+  `projection.py` només hi afegeix `type` i `game_id`.
 - `PlayerView` es construeix **només** a `projection.py`. Cap altre lloc del codi pot
   construir el que s'envia a un client.
 - Els agents d'IA es connecten pel mateix protocol i reben exactament la mateixa vista

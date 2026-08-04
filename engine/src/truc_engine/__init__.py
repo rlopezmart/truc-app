@@ -52,6 +52,7 @@ from truc_engine.state import (
     opponent,
 )
 from truc_engine.tricks import resolve_trick
+from truc_engine.view import SeatView, project_seat
 
 __version__ = "0.1.0"
 
@@ -86,6 +87,7 @@ __all__ = [
     "RaiseTruc",
     "Rank",
     "Seat",
+    "SeatView",
     "Suit",
     "Trick",
     "TrucLevel",
@@ -104,6 +106,7 @@ __all__ = [
     "next_truc",
     "opponent",
     "pair_value",
+    "project_seat",
     "resolve_trick",
     "start_hand",
     "strength",

@@ -70,3 +70,7 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | cartes repartides a l'inici de la mà | `dealt` | Les 3 cartes originals de cada seient, calen per calcular envits encara que ja s'hagin jugat |
 | resultat del recompte d'envits | `EnvitShowdown` | Qui ha mostrat què, i qui guanya |
 | punts de truc realment pagats | `truc_points` | `0` si la mà ja s'ha acabat pels envits |
+| vista censurada d'un seient | `SeatView` | Viu a `engine` (decisió 013): els mateixos camps que `PlayerView` menys `type` i `game_id` |
+| censurar l'estat per a un seient | `project_seat` | Funció pura d'`engine` que calcula `SeatView`. `referee.project()` només hi afegeix el transport |
+| bot demanat al referee | `opponent` | Camp de `JoinGame`: nom del catàleg d'un agent que el `referee` seu i condueix ell mateix (decisió 014) |
+| conduir els bots d'una taula | `drive_bots` | A `referee/bot_seat.py`: fa jugar els bots mentre sigui el seu torn |
