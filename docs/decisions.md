@@ -234,7 +234,7 @@ revelar-ne menys de la que caldria seria trencar la censura sense necessitat.
 `referee`, `ai`, `cli` i els seus tests) en un sol pas mecànic, encara que no aportés cap
 funcionalitat nova per si sol.
 
-**Quan revisar-ho:** a la fita 6, quan arribi el 2 contra 2. Les senyes entre membres d'una
+**Quan revisar-ho:** a la fita 7, quan arribi el 2 contra 2. Les senyes entre membres d'una
 parella poden voler el seu propi cicle de fase, i caldrà decidir si hi encaixen com una variant
 d'`ENVIT_BETTING` o com una cosa completament diferent.
 
