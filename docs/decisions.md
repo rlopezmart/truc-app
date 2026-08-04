@@ -363,3 +363,53 @@ llegir-lo.
 
 **Quan revisar-ho:** si les taules creixen prou (per exemple, en generalitzar-se al 2 contra 2)
 com perquè calgui un pas de build a la CI en lloc de fitxers versionats a mà.
+
+---
+
+## 016 — `sim.calibrate` fa pujada de turó des d'un prior interpretable, no *fictitious play*
+
+**Decisió:** l'agent `policy` (opció D d'ai/agent-approaches.md §3-D) es calibra amb
+`sim.calibrate.calibrate()`: una cerca local (*hill-climbing* amb pertorbacions gaussianes)
+sobre els pesos de `truc_ai.PolicyParams`, partint d'`heuristic_prior()` —un punt fet a mà amb
+els signes que el sentit comú dona a cada característica, no coeficients calibrats— i mesurant
+cada candidat contra `dummy` amb `sim.match.play_duplicate`.
+
+**Per què no *fictitious play*:** ai/agent-approaches.md §3-D proposava calibrar per iteració de
+millor resposta contra la mitjana històrica d'oponents, per evitar els cicles típics de jugar
+sempre contra l'últim. Implementar-ho de debò —mantenir la mitjana, iterar-hi a sobre— és una
+peça d'enginyeria més gran que el que aquesta fita necessitava per tenir un primer oponent
+jugable. La pujada de turó contra `dummy` sol és molt més senzilla i ja demostra que les
+característiques d'`ai/features.py` porten senyal real.
+
+**Per què partir d'`heuristic_prior()` i no de zero:** es va provar primer partint de tots els
+pesos a zero (`default_params()`) i, amb un pressupost de desenes d'iteracions, la cerca no
+convergia a res millor que l'atzar. Jugant `heuristic_prior()` tal qual —sense cap calibratge—
+ja guanya ~62% contra `dummy`, cosa que confirma que el senyal hi és; el que falla és que la
+pujada de turó pura és massa lenta per trobar-lo per si sola en un temps raonable. Partir del
+prior interpretable i calibrar-ne els coeficients exactes és, de fet, exactament la proposta
+original de l'opció D («característiques de probabilitat + llindars, però els llindars no els
+poses tu»), no una desviació.
+
+**L'error metodològic que calia evitar:** la primera versió de `calibrate()` reutilitzava el
+mateix lot d'avaluació a totes les iteracions. Resultat: 0,625 de victòries sobre aquell lot
+fix, però només 0,54 contra un lot independent —la cerca n'havia memoritzat les
+particularitats, no après una estratègia que generalitzés. La versió final fa servir un lot
+d'avaluació **nou a cada iteració** (el mateix per a `best` i `candidate` dins d'una iteració,
+perquè la comparació sigui justa), que sí que generalitza: ~62-65% contra `dummy` tant en el
+lot final de la cerca com en validacions independents de milers de partides.
+
+**Per què calibrar contra `engine` i no contra `ai.fasthand`:** a l'escala d'aquest calibratge
+(desenes d'iteracions, desenes de repartiments duplicats cadascuna) `engine` ja és prou ràpid.
+`fasthand` només gestiona una mà, no una partida sencera; integrar-lo aquí voldria dir
+reconstruir el bucle de repartiment de mans que `sim.match.play_game` ja fa, per a un guany de
+velocitat que aquesta escala no necessita.
+
+**Renúncia:** l'agent resultant guanya ~62-65% contra `dummy`, molt per sota del >80% que
+apuntava el pla original de la fita 4. És una millora real i validada fora de mostra, no soroll,
+però el sostre d'aquest enfocament (cerca local senzilla, sense *fictitious play* ni model
+d'oponent) és baix comparat amb qualsevol de les opcions B, C, E o F d'ai/agent-approaches.md.
+
+**Quan revisar-ho:** a la fita 6, si cal pujar el sostre de força. El *fictitious play* complet,
+una piscina d'oponents congelats més àmplia que només `dummy`, o canviar d'algorisme de cerca
+(CMA-ES, per exemple) són les palanques òbvies. `heuristic_prior()`, `ai/features.py` i
+`sim.match`/`sim.arena` ja hi són com a infraestructura reutilitzable.

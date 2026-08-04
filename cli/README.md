@@ -14,11 +14,13 @@ uv run python -m truc_cli                          # el client
 ```
 
 Opcions: `--url`, `--game-id`, `--names NOM1 NOM2`, `--target-score` i, per seure una màquina,
-`--player1`/`--player2` (`human` per defecte; el catàleg d'`ai` en dona la resta, `dummy` per
-ara). `--seed` fixa l'atzar dels agents, per repetir una partida contra la màquina.
+`--player1`/`--player2` (`human` per defecte; el catàleg d'`ai` en dona la resta: `dummy` —a
+l'atzar—, `policy` —política paramètrica calibrada, ai/agent-approaches.md §3-D— i
+`policy-facil` —la mateixa, més tova). `--seed` fixa l'atzar dels agents, per repetir una
+partida contra la màquina.
 
 ```bash
-uv run python -m truc_cli --player2 dummy --target-score 4                    # contra la màquina
+uv run python -m truc_cli --player2 dummy --target-score 4                    # contra l'atzar
 uv run python -m truc_cli --player1 dummy --player2 dummy --seed 7            # màquina contra màquina
 ```
 
@@ -29,7 +31,7 @@ esdeveniments que ja envia el servidor. Amb un sol humà, tampoc surt la pantall
 ### Jugar-hi tu sol contra la màquina: `--opponent`
 
 ```bash
-uv run python -m truc_cli --opponent dummy --target-score 12
+uv run python -m truc_cli --opponent policy --target-score 12
 ```
 
 Obre una **sola** connexió: és el `referee` qui seu l'agent i el condueix, sense que aquest

@@ -1,6 +1,6 @@
 # `ai` — agents d'IA
 
-Interfície base, agent aleatori de referència i agent MCTS.
+Interfície base, agent aleatori de referència i agent de política paramètrica calibrada.
 
 Paquet Python: `truc_ai`.
 
@@ -55,15 +55,45 @@ prova amb una vista falsa mínima, sense que `ai` hagi d'importar `referee` — 
   així que hi ha menys marge a guanyar evitant-lo del que semblava. El gruix del cost restant
   és construir un `HandState` nou a cada acció (`_clone()`, optimitzat amb `operator.attrgetter`
   precalculat en lloc de `dataclasses.replace()`, que és més lent perquè inspecciona els camps
-  cada vegada). Conseqüència directa per a la fita 8: el bucle de calibratge (`sim.calibrate`)
-  ha de comptar amb menys mostres de les que un 50× hauria permès, no amb l'ordre de milions
-  d'iteracions que asumia el document de disseny.
+  cada vegada). Conseqüència directa: el bucle de calibratge (`sim.calibrate`) compta amb menys
+  mostres de les que un 50× hauria permès, no amb l'ordre de milions d'iteracions que assumia
+  el document de disseny. A la pràctica, calibrar contra `engine` directament (no `fasthand`) ja
+  és prou ràpid a l'escala real que fa servir `sim.calibrate` (vegeu més avall).
+- `features.py` — `extract_features(view) -> tuple[float, ...]`: ~14 característiques barates
+  d'`AgentView` per a la política (valor i equitat exacta d'envits, força de la millor i la
+  segona carta, equitat marginal de doble mort, cartes més fortes no vistes, *la falta* pròpia
+  i de l'oponent, punts en joc, basses guanyades/empatades, graó de truc, marcador relatiu).
+  Cap necessita `GameState`.
+- `policy.py` — `PolicyParams`: un logit lineal per **categoria** d'acció (jugar la carta més
+  forta/mitjana/fluixa entre les que queden, pujar el truc o l'envit a un graó, veure, no veure),
+  amb **softmax** sobre `legal_actions`. Deliberadament estocàstica: amb llindars durs la
+  política és determinista i trivialment explotable. `heuristic_prior()` és un punt de partida
+  interpretable triat a mà (la «primera idea» de §3-D); `default_params()` és tots els pesos a
+  zero, equivalent a `dummy`.
+- `policy_agent.py` — `PolicyAgent`: mostreja `policy.py` amb una `PolicyParams` i una
+  `temperature` (la palanca de dificultat: més temperatura, més a prop de l'atzar).
+- Catàleg: `policy` (temperatura 1, pesos calibrats a `data/policy_d.json`) i `policy-facil`
+  (mateixos pesos, temperatura 3).
+
+## Calibratge (`sim.calibrate`, no aquest paquet)
+
+`ai/src/truc_ai/data/policy_d.json` es genera amb `python -m truc_sim.calibrate` (viu a `sim`
+perquè hi calen `sim.match.play_duplicate` i el catàleg d'oponents): una pujada de turó amb
+soroll gaussià sobre `PolicyParams`, partint d'`heuristic_prior()` —partir de tots els pesos a
+zero no convergeix en un temps raonable— i mesurant cada candidat contra `dummy` amb un lot
+d'avaluació **nou a cada iteració**, perquè la cerca no en memoritzi les particularitats.
+
+**No és** el *fictitious play* complet que descriu ai/agent-approaches.md §3-D (jugar contra la
+mitjana històrica d'oponents, no contra un de fix, per evitar cicles), sinó una cerca local molt
+més senzilla que ja dona un oponent interpretable i clarament millor que l'atzar: **~62-65% de
+victòries contra `dummy`, validat fora de mostra** (no el >80% que apuntava el pla original —
+vegeu sim/README.md per a la mesura completa).
 
 ## Estat
 
 Interfície base, agent aleatori de referència, les dues taules exactes (equitat d'envits, doble
-mort) i el recorregut ràpid d'una mà fets. Falta l'agent de política paramètrica. Vegeu
-[docs/ROADMAP.md](../docs/ROADMAP.md).
+mort), el recorregut ràpid d'una mà i l'agent de política paramètrica calibrada (`policy`,
+`policy-facil`) fets. Fita 4 completa. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).
 
 ## Enfocaments en estudi
 
