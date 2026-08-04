@@ -74,3 +74,10 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | censurar l'estat per a un seient | `project_seat` | Funció pura d'`engine` que calcula `SeatView`. `referee.project()` només hi afegeix el transport |
 | bot demanat al referee | `opponent` | Camp de `JoinGame`: nom del catàleg d'un agent que el `referee` seu i condueix ell mateix (decisió 014) |
 | conduir els bots d'una taula | `drive_bots` | A `referee/bot_seat.py`: fa jugar els bots mentre sigui el seu torn |
+| taula precalculada | `table` | Artefacte de dades generat offline i versionat a `ai/src/truc_ai/data/` (decisió 015) |
+| equitat d'envits | `envit_equity` | Probabilitat exacta de guanyar l'envit segons el valor propi i si s'és la mà |
+| probabilitat de guanyar l'envit | `envit_win_probability` | `ai/tables/envit_equity.py`. 22 valors × 2 (ser mà o no) |
+| doble mort | `double_dummy` | Subjoc de només cartes amb informació perfecta (les dues mans visibles), sense apostes |
+| triple de força | `Triple` (`ai.tables.double_dummy`) | Les posicions a la jerarquia (1-15) de les tres cartes d'una mà, en ordre ascendent. Canonitza la mà pel doble mort |
+| triples de força possibles | `CANONICAL_TRIPLES` | Els 588 multiconjunts de força que apareixen en alguna mà real de 3 cartes |
+| guanyador del doble mort | `double_dummy_winner` | `ai/tables/double_dummy.py`. Jugant totes dues bandes de manera òptima |

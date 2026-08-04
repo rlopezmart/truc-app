@@ -322,3 +322,44 @@ a `CLAUDE.md` (només `cli` hi apuntava). Un nom d'agent que no és al catàleg 
 **Quan revisar-ho:** si mai cal seure més d'un bot a la mateixa taula sense cap humà (per
 exemple, perquè `sim` vulgui fer-ho jugar per xarxa en lloc de cridar `engine` en procés), o si
 el `gateway` (decisió 003) assumeix l'emparellament i aquesta decisió s'hi hagi de traslladar.
+
+---
+
+## 015 — Les taules precalculades d'IA són artefactes versionats de `ai`
+
+**Decisió:** els generadors de les taules exactes (equitat d'envits, doble mort del joc de
+cartes) viuen a `ai/src/truc_ai/tables/`, no a `sim` com apuntava la primera lectura d'
+[ai/agent-approaches.md](../ai/agent-approaches.md) §7. Els fitxers de sortida es versionen a
+`ai/src/truc_ai/data/` (`envit_equity.json`, ~3 KB; `double_dummy.json`, ~190 KB) i
+`python -m truc_ai.tables.build [envit|double-dummy|all]` els regenera.
+
+**Per què:** és `ai` qui carrega i fa servir aquestes taules (agents i, més endavant, el
+calculador de millor resposta); posar-hi el generador a `sim` obligaria `ai` a dependre de qui
+depèn d'ell (`sim` importa `ai`, no a l'inrevés) només per a un script de build. Les dues
+taules juntes ocupen ~200 KB: cap de les dues demana git-lfs ni un pas de build fora del
+repositori.
+
+**Com es generen, en resum:**
+
+- **Equitat d'envits** (`envit_equity.py`): exhaustiu sobre les C(36,3) = 7.140 mans possibles,
+  sense Monte Carlo. Evita comparar cada mà contra les C(33,3) = 5.456 mans rivals una per una
+  (32 milions de parells) calculant la distribució de valors del rival **per complement** —el
+  total menys les mans que comparteixen alguna carta amb la pròpia—, gràcies a un índex
+  carta → mans. Segons, no hores. Validat contra els valors publicats a
+  ai/agent-approaches.md §1.3 (coincideixen a la tercera xifra decimal) i, per separat, contra
+  el 45,4% de victòria de la mà que reporta §1.2e.
+- **Doble mort** (`double_dummy.py`): un minimax memoritzat sobre triples de força (les
+  posicions a la jerarquia de les tres cartes d'una mà, no les cartes concretes: el resultat
+  només depèn de la força). Els 588 triples possibles (`CANONICAL_TRIPLES`) surten d'enumerar
+  les C(36,3) mans reals i quedar-se amb els multiconjunts de força que hi apareixen, no d'un
+  raonament manual sobre quantes cartes hi ha a cada posició. Validat amb una prova de
+  conformitat que compara cada resultat contra un minimax de debò sobre
+  `engine.apply_action()`/`legal_actions()` (només `PlayCard`, sense apostes) amb cartes reals,
+  i contra el mateix 45,4%.
+
+**Renúncia:** `ai` guanya un subpaquet `tables/` que és, en essència, un parell de scripts
+offline amb sortida de dades, no lògica d'agent; cal no confondre'l amb la resta del paquet en
+llegir-lo.
+
+**Quan revisar-ho:** si les taules creixen prou (per exemple, en generalitzar-se al 2 contra 2)
+com perquè calgui un pas de build a la CI en lloc de fitxers versionats a mà.
