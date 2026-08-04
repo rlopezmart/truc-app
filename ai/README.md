@@ -37,3 +37,8 @@ prova amb una vista falsa mínima, sense que `ai` hagi d'importar `referee` — 
 
 Interfície base i agent aleatori de referència fets. Falta l'agent MCTS. Vegeu
 [docs/ROADMAP.md](../docs/ROADMAP.md).
+
+## Enfocaments en estudi
+
+[agent-approaches.md](agent-approaches.md) mesura la mida real del joc d'1 contra 1 i compara
+sis maneres de construir-hi agents. És un document de disseny: encara no s'ha decidit res.

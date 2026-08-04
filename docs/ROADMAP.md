@@ -47,22 +47,7 @@ diferents de la mateixa escala, vegeu la decisió 010.
 - [x] `referee`: que la projecció ensenyi l'aposta en curs
 - [x] `cli`: oferir el truc a banda de les cartes
 
-## Fita 3 — Jugar-hi contra la màquina
-
-- [x] `ai`: interfície base d'agent (`Agent`, `AgentView`) i agent aleatori de referència
-      (`RandomAgent`, catàleg `dummy`)
-- [x] `cli`: seure un agent del catàleg a qualsevol dels dos seients
-      (`--player1`/`--player2`) i triar la puntuació objectiu (`--target-score`) en crear
-      la partida. Avui qui asseu l'agent és el `cli`, no el `referee` — vegeu decisió 008
-- [ ] `sim`: executar milers de partides per equilibrar regles i comparar agents
-- [ ] Que el `referee` admeti seure un agent en un seient sense passar per cap client
-- [ ] `ai`: agent MCTS amb determinització sobre la informació oculta
-
-## Fita 4 — Els envits ✅
-
-S'ha avançat respecte de l'ordre d'aquest full de ruta: la fita 3 encara té pendents `sim` i
-l'agent MCTS, però tancar les *regles* del joc abans de posar-hi més agents a sobre evita haver
-de refer un MCTS ja entrenat quan arribessin els envits.
+## Fita 3 — Els envits ✅
 
 El renom simètric de la decisió 011 va tocar la majoria de fitxers del projecte: `BetLevel` i
 companyia («del truc a seques») passen a `TrucLevel`, i els envits guanyen la seva pròpia escala
@@ -81,6 +66,30 @@ cal (l'excepció d'envidar abans de respondre al primer *Truc* de la mà).
 - [x] `referee`: exposar `envit_declined_by` i `last_truc_raiser` a `PlayerView`/`AgentView`
       (decisió 012) — forat detectat mesurant el joc a
       [ai/agent-approaches.md](../ai/agent-approaches.md) §2
+
+## Fita 4 — Jugar-hi contra la màquina (1 contra 1)
+
+Ordre recomanat a [ai/agent-approaches.md](../ai/agent-approaches.md) §5, un cop mesurada la mida
+real del joc (§1) i tapat el forat de projecció de la fita 3 (§2). Només 1 contra 1 — el
+2 contra 2 és la fita 6 i no compta per a res d'això.
+
+- [x] `ai`: interfície base d'agent (`Agent`, `AgentView`) i agent aleatori de referència
+      (`RandomAgent`, catàleg `dummy`)
+- [x] `cli`: seure un agent del catàleg a qualsevol dels dos seients
+      (`--player1`/`--player2`) i triar la puntuació objectiu (`--target-score`) en crear
+      la partida. Avui qui asseu l'agent és el `cli`, no el `referee` — vegeu decisió 008
+- [ ] Que el `referee` admeti seure un agent en un seient sense passar per cap client
+- [ ] `sim`: motor de partides de veritat — jugar N partides entre dos agents, amb llavor
+- [ ] `sim`: repartiments duplicats (el mateix repartiment amb els seients intercanviats) per
+      reduir la variància en comparar agents (agent-approaches.md §5, §6)
+- [ ] `ai`: taula exacta d'equitat d'envits (§1.3) i taula de doble mort del joc de cartes (§1.2c),
+      precalculades
+- [ ] `ai`: recorregut ràpid de l'arbre d'una mà, amb prova de conformitat contra `engine`
+- [ ] `ai`: agent de política paramètrica calibrat per millor resposta (opció D) — primer oponent
+      decent i interpretable, i model d'oponent per als agents següents
+- [ ] `ai`: agent PIMC amb filtre de partícules bayesià sobre la taula de doble mort (opció B)
+- [ ] `ai`: agent IS-MCTS amb determinització sobre el posterior d'inferència (opció C)
+- [ ] `ai`: capa d'explotació amb model bayesià de l'oponent per arquetips (opció F)
 
 ## Fita 5 — Frontend web
 
