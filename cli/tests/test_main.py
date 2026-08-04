@@ -15,7 +15,10 @@ from random import Random
 import pytest
 import uvicorn
 
+from truc_cli import main as cli_main
 from truc_cli.main import main
+from truc_engine.actions import Action
+from truc_referee.messages import PlayerView
 from truc_referee.server import create_app
 
 
@@ -54,6 +57,38 @@ def test_two_dummy_agents_play_a_whole_game_to_the_target_score(server_url: str)
             "1",
             "--seed",
             "7",
+        ]
+    )
+    assert exit_code == 0
+
+
+@pytest.mark.slow
+def test_opponent_plays_a_whole_game_over_a_single_connection(
+    server_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`--opponent` obre una sola connexió: el `referee` seu el bot (decisió 014).
+
+    Es fa passar per la primera acció legal —sempre `accept_*` si hi ha una
+    aposta pendent, si no la primera carta (vegeu l'ordre de `legal_actions`
+    a `engine/rules.py`)— per no dependre de teclat de veritat: la lectura de
+    lletres i números ja té les seves pròpies proves a `test_choose_action.py`.
+    """
+
+    async def _first_legal_action(view: PlayerView) -> Action:
+        return view.legal_actions[0]
+
+    monkeypatch.setattr(cli_main, "choose_action", _first_legal_action)
+
+    exit_code = main(
+        [
+            "--url",
+            server_url,
+            "--game-id",
+            "cli-e2e-solo",
+            "--opponent",
+            "dummy",
+            "--target-score",
+            "1",
         ]
     )
     assert exit_code == 0

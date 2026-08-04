@@ -26,13 +26,26 @@ Sense cap humà a taula no es demana res per teclat: les jugades s'expliquen sol
 esdeveniments que ja envia el servidor. Amb un sol humà, tampoc surt la pantalla de relleu
 — només té sentit quan hi ha dues persones compartint terminal.
 
-## Per què obre dues connexions
+### Jugar-hi tu sol contra la màquina: `--opponent`
+
+```bash
+uv run python -m truc_cli --opponent dummy --target-score 12
+```
+
+Obre una **sola** connexió: és el `referee` qui seu l'agent i el condueix, sense que aquest
+client n'hagi de saber res (decisió 014 de [docs/decisions.md](../docs/decisions.md)). Incompatible
+amb `--player1`/`--player2` (el parser ho rebutja): amb `--opponent` només hi ha un seient per
+triar, el de la persona que juga.
+
+## Per què `--player1`/`--player2` obren dues connexions
 
 Una per seient. Podria semblar més senzill obrir-ne una de sola i portar els dos jugadors des d'aquí, però aleshores el client tindria a la mà les cartes de tots dos i li tocaria decidir quines amaga.
 
 Amb dues connexions, **cada seient rep del servidor la seva vista ja censurada** i el client no amaga mai res: només tria quina de les dues pinta. La censura continua sent responsabilitat exclusiva de `referee/projection.py` (invariant 4 de [CLAUDE.md](../CLAUDE.md)).
 
 Entre torn i torn de dos humans hi ha una pantalla de relleu que neteja el terminal i espera un Enter, perquè el jugador que entra no vegi la mà de qui surt. Si algun seient és una màquina, aquesta pantalla no surt: no té sentit fer prémer Enter a ningú per un torn que no és seu.
+
+`--opponent` no té aquest problema perquè no n'hi ha cap, de dilema: el bot no viu en aquest procés, hi seu directament el `referee`. `play_solo_game()` a `main.py` és el bucle equivalent per a aquest cas.
 
 ## Què hi ha i què no
 
