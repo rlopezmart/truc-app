@@ -10,10 +10,11 @@ from random import Random
 import pytest
 
 from truc_ai.random_agent import RandomAgent
-from truc_engine.actions import Accept, Action, Decline, PlayCard, RaiseBet
-from truc_engine.betting import BetLevel
+from truc_engine.actions import AcceptTruc, Action, DeclineTruc, PlayCard, RaiseTruc
+from truc_engine.betting import EnvitLevel, TrucLevel
 from truc_engine.cards import Card, Rank, Suit
-from truc_engine.state import Phase, PlayedCard, Seat, Trick
+from truc_engine.envit import EnvitPair
+from truc_engine.state import EnvitShowdown, Phase, PlayedCard, Seat, Trick
 
 _ONZE_BASTOS = Card(rank=Rank.ONZE, suit=Suit.BASTOS)
 _TRES_COPES = Card(rank=Rank.TRES, suit=Suit.COPES)
@@ -37,12 +38,24 @@ class _FakeView:
     leader: Seat = 0
     to_act: Seat = 0
     phase: Phase = Phase.PLAYING
-    bet_level: BetLevel = BetLevel.NONE
-    pending_bet: BetLevel | None = None
-    bet_value: int = 1
-    pending_bet_value: int | None = None
+    truc_level: TrucLevel = TrucLevel.NONE
+    pending_truc: TrucLevel | None = None
+    truc_value: int = 1
+    pending_truc_value: int | None = None
+    envit_level: EnvitLevel = EnvitLevel.NONE
+    pending_envit: EnvitLevel | None = None
+    envit_value: int = 0
+    pending_envit_value: int | None = None
+    envit_opener: Seat | None = None
+    your_envit: EnvitPair = field(
+        default_factory=lambda: EnvitPair(cards=(_ONZE_BASTOS, _TRES_COPES), value=8)
+    )
     your_turn: bool = True
-    hand_winner: Seat | None = None
+    truc_winner: Seat | None = None
+    truc_points: int | None = None
+    envit_winner: Seat | None = None
+    envit_points: int | None = None
+    envit_showdown: EnvitShowdown | None = None
     game_winner: Seat | None = None
 
 
@@ -56,10 +69,10 @@ _LEGAL_WITH_A_BET = (
     PlayCard(card=_ONZE_BASTOS),
     PlayCard(card=_TRES_COPES),
     PlayCard(card=_QUATRE_ESPASES),
-    RaiseBet(level=BetLevel.TRUC),
+    RaiseTruc(level=TrucLevel.TRUC),
 )
 
-_LEGAL_BETTING_RESPONSE = (Accept(), Decline(), RaiseBet(level=BetLevel.RETRUC))
+_LEGAL_BETTING_RESPONSE = (AcceptTruc(), DeclineTruc(), RaiseTruc(level=TrucLevel.RETRUC))
 
 
 @pytest.mark.parametrize("seed", range(20))
@@ -95,10 +108,10 @@ def test_the_agent_can_respond_to_a_pending_bet(seed: int) -> None:
     agent = RandomAgent(Random(seed))
     view = _FakeView(
         legal_actions=_LEGAL_BETTING_RESPONSE,
-        phase=Phase.BETTING,
-        pending_bet=BetLevel.TRUC,
-        bet_value=1,
-        pending_bet_value=3,
+        phase=Phase.TRUC_BETTING,
+        pending_truc=TrucLevel.TRUC,
+        truc_value=1,
+        pending_truc_value=3,
     )
     action = agent.choose_action(view)
     assert action in _LEGAL_BETTING_RESPONSE

@@ -8,7 +8,7 @@ Aquest mòdul **no decideix mai què s'ensenya i què no**. Això ja ho ha decid
 `referee/projection.py`: aquí es pinta el que arriba, i prou (invariant 4).
 """
 
-from truc_engine.betting import BET_LEVEL_LABEL
+from truc_engine.betting import ENVIT_LEVEL_LABEL, TRUC_LEVEL_LABEL, EnvitLevel
 from truc_engine.cards import Card, Suit
 from truc_engine.state import Phase, Seat
 from truc_referee.messages import GameEvent, PlayerView
@@ -41,20 +41,44 @@ def render_scoreboard(view: PlayerView, names: tuple[str, str]) -> str:
     )
 
 
-def render_bet(view: PlayerView) -> str:
+def render_truc(view: PlayerView) -> str:
     """El valor del truc en joc i, si n'hi ha, l'aposta pendent de resposta.
 
     Qui ha de respondre ho veu com una pregunta; qui l'ha cantada, com una
     espera: `to_act` ho diferencia sense que aquest mòdul calculi cap regla.
     """
-    line = f"El truc va a {view.bet_value} {'punt' if view.bet_value == 1 else 'punts'}."
-    if view.pending_bet is not None:
-        level = BET_LEVEL_LABEL[view.pending_bet]
+    line = f"El truc va a {view.truc_value} {'punt' if view.truc_value == 1 else 'punts'}."
+    if view.pending_truc is not None:
+        level = TRUC_LEVEL_LABEL[view.pending_truc]
         if view.to_act == view.seat:
-            line += f" T'han cantat {level}: {view.pending_bet_value} punts si el veus."
+            line += f" T'han cantat {level}: {view.pending_truc_value} punts si el veus."
         else:
             line += f" Has cantat {level}: esperant resposta."
     return line
+
+
+def render_envit(view: PlayerView) -> str:
+    """Els teus propis envits i, si s'hi ha envidat, l'estat de l'aposta.
+
+    Els teus envits es calculen sobre les teves cartes repartides: sempre es
+    poden mostrar, encara que ja n'hagis jugat alguna (`your_envit` ve fet des
+    de `projection.py`, aquest mòdul no en calcula res). Si la teva millor
+    parella no lliga, `your_envit.cards` en té només una: l'altra no hi ha
+    comptat per a res.
+    """
+    cards = " + ".join(render_card_long(card) for card in view.your_envit.cards)
+    lines = [f"Els teus envits: {view.your_envit.value} ({cards})."]
+    if view.envit_level is not EnvitLevel.NONE or view.pending_envit is not None:
+        unit = "punt" if view.envit_value == 1 else "punts"
+        line = f"Els envits van a {view.envit_value} {unit}."
+        if view.pending_envit is not None:
+            level = ENVIT_LEVEL_LABEL[view.pending_envit]
+            if view.to_act == view.seat:
+                line += f" T'han cantat {level}: {view.pending_envit_value} punts si el veus."
+            else:
+                line += f" Has cantat {level}: esperant resposta."
+        lines.append(line)
+    return "\n".join(lines)
 
 
 def render_tricks(view: PlayerView, names: tuple[str, str]) -> str:
@@ -109,7 +133,8 @@ def render_view(view: PlayerView, names: tuple[str, str]) -> str:
         f" TRUC BALEAR - {you}".ljust(_WIDTH),
         rule,
         render_scoreboard(view, names),
-        render_bet(view),
+        render_truc(view),
+        render_envit(view),
         "",
         render_tricks(view, names),
         "",

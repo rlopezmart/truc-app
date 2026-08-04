@@ -10,7 +10,7 @@ class RandomAgent:
     """No mira mai de quin tipus és l'acció.
 
     Per això és igual de vàlid ara que `legal_actions` també pot tornar
-    `RaiseBet`, `Accept` i `Decline`, sense haver-lo tocat.
+    `RaiseTruc`, `AcceptTruc` i `DeclineTruc`, sense haver-lo tocat.
     """
 
     name = "dummy"

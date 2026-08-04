@@ -37,11 +37,33 @@ def _join(
 
 
 def _drain_to_view(socket: WebSocketTestSession) -> dict[str, Any]:
-    """Consumeix esdeveniments fins a la propera vista."""
+    """Consumeix esdeveniments fins a la propera vista.
+
+    Peta de seguida si el servidor rebutja l'acció: sense això, una acció que
+    la prova donava per legal però ja no ho és es queda esperant per sempre
+    una vista que no arribarà mai, en lloc de fallar amb un missatge clar.
+    """
     while True:
         message: dict[str, Any] = socket.receive_json()
+        if message["type"] == "action_rejected":
+            pytest.fail(f"el servidor ha rebutjat l'acció: {message['reason']}")
         if message["type"] == "player_view":
             return message
+
+
+def _drain_events_and_view(
+    socket: WebSocketTestSession,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Com `_drain_to_view`, però es queda també amb els `game_event` pel camí."""
+    events: list[dict[str, Any]] = []
+    while True:
+        message: dict[str, Any] = socket.receive_json()
+        if message["type"] == "action_rejected":
+            pytest.fail(f"el servidor ha rebutjat l'acció: {message['reason']}")
+        if message["type"] == "player_view":
+            return events, message
+        if message["type"] == "game_event":
+            events.append(message)
 
 
 def test_health_reports_the_server_is_up(client: TestClient) -> None:
@@ -251,15 +273,15 @@ def test_a_declined_bet_ends_the_hand_over_the_wire(client: TestClient) -> None:
         raiser = 0 if views[0]["your_turn"] else 1
         responder = 1 - raiser
         sockets[raiser].send_json(
-            {"type": "player_action", "action": {"kind": "raise_bet", "level": "truc"}}
+            {"type": "player_action", "action": {"kind": "raise_truc", "level": "truc"}}
         )
         views = {0: _drain_to_view(first), 1: _drain_to_view(second)}
-        assert views[raiser]["phase"] == "betting"
-        assert views[raiser]["pending_bet"] == "truc"
+        assert views[raiser]["phase"] == "truc_betting"
+        assert views[raiser]["pending_truc"] == "truc"
         assert not views[raiser]["your_turn"]
         assert views[responder]["your_turn"]
 
-        sockets[responder].send_json({"type": "player_action", "action": {"kind": "decline"}})
+        sockets[responder].send_json({"type": "player_action", "action": {"kind": "decline_truc"}})
         views = {0: _drain_to_view(first), 1: _drain_to_view(second)}
 
         # La mà s'ha acabat i el servidor ja n'ha repartit una altra tot sol.
@@ -267,7 +289,68 @@ def test_a_declined_bet_ends_the_hand_over_the_wire(client: TestClient) -> None:
         assert views[0]["hand_number"] == 2
         assert views[0]["scores"][raiser] == 1
         assert views[0]["scores"][responder] == 0
-        assert views[0]["bet_level"] == "none"
+        assert views[0]["truc_level"] == "none"
+
+
+def test_an_accepted_envit_shows_only_the_minimum_over_the_wire(client: TestClient) -> None:
+    """El recompte dels envits arriba pel cable amb la forma exacta que mana la censura:
+    l'obridor sempre hi surt, el rival només si guanya.
+
+    Puntuació objectiu pròpia i alta (per damunt del fixture, `target_score=2`):
+    amb un objectiu tan baix, *la falta* val tan poc a l'inici que capa quins graons
+    es poden cantar (vegeu «Apostes en els envits» a docs/game-rules.md), i aquí
+    volem provar el recompte, no aquesta altra regla.
+    """
+    with (
+        client.websocket_connect("/ws/taula") as first,
+        client.websocket_connect("/ws/taula") as second,
+    ):
+        _join(first, "Anna", target_score=24)
+        _join(second, "Bernat")
+        sockets = {0: first, 1: second}
+        views = {0: _drain_to_view(first), 1: _drain_to_view(second)}
+
+        opener = 0 if views[0]["your_turn"] else 1
+        responder = 1 - opener
+        sockets[opener].send_json(
+            {"type": "player_action", "action": {"kind": "raise_envit", "level": "envit"}}
+        )
+        views = {0: _drain_to_view(first), 1: _drain_to_view(second)}
+        assert views[opener]["phase"] == "envit_betting"
+        assert views[opener]["pending_envit"] == "envit"
+
+        sockets[responder].send_json({"type": "player_action", "action": {"kind": "accept_envit"}})
+        views = {0: _drain_to_view(first), 1: _drain_to_view(second)}
+        assert views[0]["envit_level"] == "envit"
+
+        # Es juga la mà sencera fins que es tanca, per arribar al recompte.
+        showdown: dict[str, Any] | None = None
+        for _ in range(20):
+            if views[0]["phase"] != "playing":
+                break
+            seat = 0 if views[0]["your_turn"] else 1
+            sockets[seat].send_json(
+                {
+                    "type": "player_action",
+                    "action": {"kind": "play_card", "card": views[seat]["holding"][0]},
+                }
+            )
+            for index in (0, 1):
+                events, views[index] = _drain_events_and_view(sockets[index])
+                resolved = next((e for e in events if e["kind"] == "envit_resolved"), None)
+                if resolved is not None:
+                    showdown = resolved["showdown"]
+
+        assert showdown is not None, "no s'ha arribat a resoldre l'envit"
+        assert showdown["opener_pair"] is not None
+        assert showdown["opener_value"] >= 0
+        if showdown["winner"] == showdown["opener"]:
+            assert showdown["responder_pair"] is None
+            assert showdown["responder_value"] is None
+        else:
+            assert showdown["responder_pair"] is not None
+            assert showdown["responder_value"] is not None
+            assert showdown["responder_value"] >= showdown["opener_value"]
 
 
 def test_the_game_reports_what_happens_along_the_way(client: TestClient) -> None:

@@ -41,10 +41,12 @@ uv run mypy engine/src
 
 ## Estat
 
-Complet per a la fita 2: 1 contra 1 amb l'escala del truc. Hi ha la baralla de 36 cartes, la
-jerarquia balear, `legal_actions()`, `apply_action()`, la resolució de basses i de mans, i la
-puntuació de la mà segons l'aposta en joc (`betting.py`, `Phase.BETTING`, `RaiseBet`/`Accept`/
-`Decline` — vegeu la decisió 010 a [docs/decisions.md](../docs/decisions.md)). Cobertura de
+Complet per a la fita 4: 1 contra 1 amb el truc i els envits. Hi ha la baralla de 36 cartes, la
+jerarquia balear, `legal_actions()`, `apply_action()`, la resolució de basses i de mans, l'escala
+del truc (`betting.py`, `Phase.TRUC_BETTING`, `RaiseTruc`/`AcceptTruc`/`DeclineTruc` — decisió
+010) i l'escala dels envits (`envit.py`, `Phase.ENVIT_BETTING`,
+`RaiseEnvit`/`AcceptEnvit`/`DeclineEnvit`, niada dins d'una ronda de truc pendent quan cal —
+decisió 011). El tancament de la mà paga primer els envits i després el truc. Cobertura de
 branques al 100%.
 
-La propera passa són els envits. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).
+La propera passa és `sim`, pendent de la fita 3. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).

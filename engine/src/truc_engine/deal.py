@@ -10,7 +10,7 @@ Repartir és l'única cosa no determinista del joc, i per això viu aquí i no a
 
 from random import Random
 
-from truc_engine.betting import BetLevel
+from truc_engine.betting import EnvitLevel, TrucLevel
 from truc_engine.cards import DECK, Card
 from truc_engine.state import (
     CARDS_PER_HAND,
@@ -51,6 +51,7 @@ def new_game(
         msg = f"El seient {first_leader} no existeix en una taula de {NUM_SEATS}."
         raise ValueError(msg)
 
+    holdings = _deal_holdings(rng)
     return GameState(
         target_score=target_score,
         scores=(0, 0),
@@ -58,7 +59,8 @@ def new_game(
         hand_leader=first_leader,
         leader=first_leader,
         to_act=first_leader,
-        holdings=_deal_holdings(rng),
+        holdings=holdings,
+        dealt=holdings,
         current_trick=(),
         tricks=(),
         phase=Phase.PLAYING,
@@ -79,20 +81,30 @@ def start_hand(state: GameState, rng: Random) -> GameState:
         raise ValueError(msg)
 
     leader = opponent(state.hand_leader)
+    holdings = _deal_holdings(rng)
     return state.model_copy(
         update={
             "hand_number": state.hand_number + 1,
             "hand_leader": leader,
             "leader": leader,
             "to_act": leader,
-            "holdings": _deal_holdings(rng),
+            "holdings": holdings,
+            "dealt": holdings,
             "current_trick": (),
             "tricks": (),
             "phase": Phase.PLAYING,
-            "hand_winner": None,
-            "bet_level": BetLevel.NONE,
-            "pending_bet": None,
-            "bet_opener": None,
-            "last_raiser": None,
+            "truc_winner": None,
+            "truc_level": TrucLevel.NONE,
+            "pending_truc": None,
+            "truc_opener": None,
+            "last_truc_raiser": None,
+            "truc_points": None,
+            "envit_level": EnvitLevel.NONE,
+            "pending_envit": None,
+            "envit_opener": None,
+            "envit_declined_by": None,
+            "envit_winner": None,
+            "envit_points": None,
+            "envit_showdown": None,
         }
     )

@@ -9,8 +9,9 @@ import re
 
 from truc_cli import render
 from truc_engine.actions import PlayCard
-from truc_engine.betting import BetLevel
+from truc_engine.betting import EnvitLevel, TrucLevel
 from truc_engine.cards import Card, Rank, Suit
+from truc_engine.envit import EnvitPair
 from truc_engine.state import Phase, PlayedCard, Trick
 from truc_referee.messages import EventKind, GameEvent, PlayerView
 
@@ -20,6 +21,8 @@ _ONZE_BASTOS = Card(rank=Rank.ONZE, suit=Suit.BASTOS)
 _DEU_OROS = Card(rank=Rank.DEU, suit=Suit.OROS)
 _TRES_COPES = Card(rank=Rank.TRES, suit=Suit.COPES)
 _QUATRE_ESPASES = Card(rank=Rank.QUATRE, suit=Suit.ESPASES)
+
+_DEFAULT_ENVIT = EnvitPair(cards=(_ONZE_BASTOS, _TRES_COPES), value=8)
 
 
 def _view(
@@ -32,10 +35,15 @@ def _view(
     phase: Phase = Phase.PLAYING,
     scores: tuple[int, int] = (3, 5),
     game_winner: int | None = None,
-    bet_level: BetLevel = BetLevel.NONE,
-    pending_bet: BetLevel | None = None,
-    bet_value: int = 1,
-    pending_bet_value: int | None = None,
+    truc_level: TrucLevel = TrucLevel.NONE,
+    pending_truc: TrucLevel | None = None,
+    truc_value: int = 1,
+    pending_truc_value: int | None = None,
+    envit_level: EnvitLevel = EnvitLevel.NONE,
+    pending_envit: EnvitLevel | None = None,
+    envit_value: int = 0,
+    pending_envit_value: int | None = None,
+    your_envit: EnvitPair = _DEFAULT_ENVIT,
 ) -> PlayerView:
     return PlayerView(
         game_id="taula",
@@ -51,13 +59,23 @@ def _view(
         leader=0,
         to_act=seat if your_turn else 1 - seat,
         phase=phase,
-        bet_level=bet_level,
-        pending_bet=pending_bet,
-        bet_value=bet_value,
-        pending_bet_value=pending_bet_value,
+        truc_level=truc_level,
+        pending_truc=pending_truc,
+        truc_value=truc_value,
+        pending_truc_value=pending_truc_value,
+        envit_level=envit_level,
+        pending_envit=pending_envit,
+        envit_value=envit_value,
+        pending_envit_value=pending_envit_value,
+        envit_opener=None,
+        your_envit=your_envit,
         your_turn=your_turn,
         legal_actions=tuple(PlayCard(card=card) for card in holding) if your_turn else (),
-        hand_winner=None,
+        truc_winner=None,
+        truc_points=None,
+        envit_winner=None,
+        envit_points=None,
+        envit_showdown=None,
         game_winner=game_winner,
     )
 
@@ -80,32 +98,84 @@ def test_the_scoreboard_shows_both_names_and_the_target() -> None:
     assert "mà 7" in line
 
 
-def test_the_bet_line_shows_the_current_value() -> None:
-    assert "El truc va a 3 punts." in render.render_bet(_view(bet_level=BetLevel.TRUC, bet_value=3))
+def test_the_truc_line_shows_the_current_value() -> None:
+    assert "El truc va a 3 punts." in render.render_truc(
+        _view(truc_level=TrucLevel.TRUC, truc_value=3)
+    )
 
 
-def test_the_bet_line_uses_the_singular_for_one_point() -> None:
-    assert "El truc va a 1 punt." in render.render_bet(_view())
+def test_the_truc_line_uses_the_singular_for_one_point() -> None:
+    assert "El truc va a 1 punt." in render.render_truc(_view())
 
 
-def test_a_pending_bet_is_a_question_to_whoever_must_respond() -> None:
+def test_a_pending_truc_is_a_question_to_whoever_must_respond() -> None:
     view = _view(
         your_turn=True,
-        phase=Phase.BETTING,
-        pending_bet=BetLevel.RETRUC,
-        pending_bet_value=6,
+        phase=Phase.TRUC_BETTING,
+        pending_truc=TrucLevel.RETRUC,
+        pending_truc_value=6,
     )
-    assert "T'han cantat retruc: 6 punts si el veus." in render.render_bet(view)
+    assert "T'han cantat retruc: 6 punts si el veus." in render.render_truc(view)
 
 
-def test_a_pending_bet_is_a_wait_for_whoever_raised_it() -> None:
+def test_a_pending_truc_is_a_wait_for_whoever_raised_it() -> None:
     view = _view(
         your_turn=False,
-        phase=Phase.BETTING,
-        pending_bet=BetLevel.TRUC,
-        pending_bet_value=3,
+        phase=Phase.TRUC_BETTING,
+        pending_truc=TrucLevel.TRUC,
+        pending_truc_value=3,
     )
-    assert "Has cantat truc: esperant resposta." in render.render_bet(view)
+    assert "Has cantat truc: esperant resposta." in render.render_truc(view)
+
+
+def test_the_envit_line_always_shows_your_own_value() -> None:
+    view = _view(your_envit=EnvitPair(cards=(_ONZE_BASTOS, _DEU_OROS), value=35))
+    text = render.render_envit(view)
+    assert "Els teus envits: 35" in text
+    assert "11 de bastos" in text
+    assert "10 d'oros" in text
+
+
+def test_the_envit_line_shows_a_single_card_when_the_pair_does_not_match() -> None:
+    """Si la millor parella no lliga, `your_envit.cards` en té només una: no
+    s'ha d'inventar-hi una segona carta ni un `+` fantasma."""
+    view = _view(your_envit=EnvitPair(cards=(_DEU_OROS,), value=7))
+    text = render.render_envit(view)
+    assert "Els teus envits: 7 (10 d'oros)." in text
+    assert "+" not in text
+
+
+def test_the_envit_line_says_nothing_about_the_bet_if_nobody_has_envidat() -> None:
+    text = render.render_envit(_view())
+    assert "Els envits van a" not in text
+
+
+def test_a_pending_envit_is_a_question_to_whoever_must_respond() -> None:
+    view = _view(
+        your_turn=True,
+        phase=Phase.ENVIT_BETTING,
+        pending_envit=EnvitLevel.DOS_MES,
+        pending_envit_value=6,
+    )
+    text = render.render_envit(view)
+    assert "T'han cantat dos mes: 6 punts si el veus." in text
+
+
+def test_a_pending_envit_is_a_wait_for_whoever_raised_it() -> None:
+    view = _view(
+        your_turn=False,
+        phase=Phase.ENVIT_BETTING,
+        pending_envit=EnvitLevel.ENVIT,
+        pending_envit_value=2,
+    )
+    text = render.render_envit(view)
+    assert "Has cantat envit: esperant resposta." in text
+
+
+def test_an_accepted_envit_shows_its_value_even_without_a_pending_one() -> None:
+    view = _view(envit_level=EnvitLevel.ENVIT, envit_value=2)
+    text = render.render_envit(view)
+    assert "Els envits van a 2 punts." in text
 
 
 def test_an_empty_hand_says_so_rather_than_showing_nothing() -> None:
@@ -201,11 +271,22 @@ def test_whose_turn_is_none_when_nobody_can_act() -> None:
 
 
 def test_the_screen_never_shows_a_card_that_is_not_in_the_view() -> None:
-    """El client no pot inventar-se cartes: només pinta el que li han donat."""
-    view = _view(holding=(_ONZE_BASTOS,), current_trick=(PlayedCard(seat=1, card=_DEU_OROS),))
+    """El client no pot inventar-se cartes: només pinta el que li han donat.
+
+    `your_envit` també és informació pròpia que la vista ja porta —no oculta,
+    perquè és sobre les cartes repartides al mateix jugador— així que les
+    seves cartes també compten com a «donades», encara que ja no siguin a
+    `holding`.
+    """
+    envit = EnvitPair(cards=(_ONZE_BASTOS, _TRES_COPES), value=8)
+    view = _view(
+        holding=(_ONZE_BASTOS,),
+        current_trick=(PlayedCard(seat=1, card=_DEU_OROS),),
+        your_envit=envit,
+    )
     screen = render.render_view(view, _NAMES)
 
-    visible = {_ONZE_BASTOS, _DEU_OROS}
+    visible = {_ONZE_BASTOS, _DEU_OROS, *envit.cards}
     for rank in Rank:
         for suit in Suit:
             card = Card(rank=rank, suit=suit)

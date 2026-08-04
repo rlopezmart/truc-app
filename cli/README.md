@@ -41,21 +41,25 @@ Entre torn i torn de dos humans hi ha una pantalla de relleu que neteja el termi
 
 El client **no aplica cap regla**. Les opcions que ofereix surten sempre de `PlayerView.legal_actions`, que ve del servidor; aquí no es calcula mai si una jugada val. Quan un seient és una màquina, qui hi seu és un `truc_ai.Agent`: `PlayerView` en compleix el `Protocol AgentView` per estructura, sense que `ai` hagi d'importar aquest paquet ni `referee` (decisió 008 de [docs/decisions.md](../docs/decisions.md)).
 
-De `truc-engine` només se n'agafen els tipus del domini (`Card`, `Suit`, `Phase`, `BetLevel`) i
-l'etiqueta de cada graó (`BET_LEVEL_LABEL`) per pintar-los. No s'hi criden ni `legal_actions()`
-ni `apply_action()`.
+De `truc-engine` només se n'agafen els tipus del domini (`Card`, `Suit`, `Phase`, `TrucLevel`,
+`EnvitLevel`) i les etiquetes de cada graó (`TRUC_LEVEL_LABEL`, `ENVIT_LEVEL_LABEL`) per
+pintar-los. No s'hi criden ni `legal_actions()` ni `apply_action()`.
 
 ## Abast
 
-Fita 2: 1 contra 1 amb l'escala del truc, més l'ampliació de la fita 3 (qualsevol dels dos
+Fita 4: 1 contra 1 amb el truc i els envits, més l'ampliació de la fita 3 (qualsevol dels dos
 seients pot ser un humà o un agent del catàleg d'`ai`). Qui guanya el truc de la mà suma els
-punts que valia l'aposta.
+punts que valia l'aposta; qui guanya els envits, els seus, i es paguen primer.
 
 `choose_action()` (a `main.py`) separa les accions de `legal_actions` per `kind`: numera les
-cartes i ofereix les apostes amb una lletra, `[t]`/`[r]` per pujar segons si s'obre la ronda o
-es respon, `[v]`/`[n]` per veure o no veure. `render.render_bet()` ensenya el valor del truc en
-curs i, si n'hi ha, l'aposta pendent de resposta.
+cartes, ofereix el truc amb una lletra —`[t]`/`[r]` segons si s'obre la ronda o es respon— i els
+envits amb una lletra pròpia per graó (`[e]` envit, `[j]` jo envit, `[d]` dos mes, `[f]` envit la
+falta: les pujades d'envits no han de ser graduals, així que en poden sortir diverses alhora).
+`[v]`/`[n]` per veure o no veure, compartits entre les dues escales perquè mai hi ha una aposta
+de truc i una d'envits pendents de resposta a la vegada. `render.render_truc()` i
+`render.render_envit()` ensenyen el valor en curs de cada escala i, si n'hi ha, l'aposta pendent
+de resposta; `render_envit()` també ensenya sempre els envits propis del jugador.
 
 ## Estat
 
-Funciona. S'hi pot jugar una partida sencera fins a la puntuació objectiu, amb apostes.
+Funciona. S'hi pot jugar una partida sencera fins a la puntuació objectiu, amb truc i envits.
