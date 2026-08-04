@@ -76,6 +76,8 @@ igual que qualsevol altre `JoinGame` mal format.
 | `envit_value` | `int` | Els punts que val ara mateix l'envit de la mà, segons `envit_level` |
 | `pending_envit_value` | `int \| None` | Els punts que passaria a valer si s'accepta `pending_envit` |
 | `envit_opener` | `Seat \| None` | Qui ha obert la ronda d'envits d'aquesta mà. `None` si encara no s'hi ha envidat |
+| `envit_declined_by` | `Seat \| None` | Qui ha rebutjat la ronda d'envits d'aquesta mà. `None` si no se n'ha rebutjat cap (ni cantat, ni acceptada). Distingeix un envit acceptat d'un de rebutjat: tots dos deixen `pending_envit` a `null`, però només el segon encara deu els punts al tancament |
+| `last_truc_raiser` | `Seat \| None` | Qui ha pujat el truc l'últim, a tota la mà. `None` si encara no s'ha cantat cap truc |
 | `your_envit` | `EnvitPair` | La teva millor parella d'envit, calculada sobre les teves pròpies cartes repartides. Mai les de l'oponent |
 | `your_turn` | `bool` | |
 | `legal_actions` | `tuple[Action, ...]` | Buida si no és el teu torn |

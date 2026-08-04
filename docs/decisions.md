@@ -237,3 +237,33 @@ funcionalitat nova per si sol.
 **Quan revisar-ho:** a la fita 6, quan arribi el 2 contra 2. Les senyes entre membres d'una
 parella poden voler el seu propi cicle de fase, i caldrà decidir si hi encaixen com una variant
 d'`ENVIT_BETTING` o com una cosa completament diferent.
+
+---
+
+## 012 — `envit_declined_by` i `last_truc_raiser` passen a `PlayerView`/`AgentView`
+
+**Decisió:** afegir els dos camps a la projecció (`referee/projection.py`), a `PlayerView` i,
+per estructura, a `AgentView`.
+
+**Per què:** un forat detectat mesurant el joc per a
+[ai/agent-approaches.md](../ai/agent-approaches.md) (§2). Comparant «seient 0 canta *envit*,
+seient 1 puja, seient 0 no ho veu» amb «seient 0 canta *envit*, seient 1 ho veu», la projecció
+d'abans era **idèntica** en tots dos casos un cop tancada la ronda: mateix `envit_level`, mateix
+`pending_envit` (`None`), mateix `envit_opener`. Però a la primera seqüència els punts encara es
+deuen al tancament de la mà i a la segona ja estan guanyats, i aquesta diferència és pública —a
+la taula de veritat tothom ha sentit el «no la veig»— així que amagar-la no és censura, és un
+error de projecció. `envit_declined_by` ja existia a `GameState` des de la decisió 011; només li
+faltava travessar `projection.py`.
+
+`last_truc_raiser` hi va a la vegada perquè, tot i ser derivable indirectament de
+`legal_actions` (si `RaiseTruc` no hi surt i l'escala no s'ha exhaurit, l'últim que ha pujat ets
+tu), fer-ho explícit estalvia que cada client —humà o agent— ho torni a deduir.
+
+**Renúncia:** afegir camps obligatoris a `PlayerView` és un canvi trencador per a qualsevol client
+que el desserialitzi amb un model igual d'estricte (`extra="forbid"`) i encara no els conegui,
+com ja passava en afegir un membre a `Phase` (decisió 010). Aquí l'únic client és el `cli`
+d'aquest mateix repositori, actualitzat en el mateix canvi; si mai n'hi ha un altre fora del
+repositori (frontend, fita 5), caldrà donar-los valor per defecte o versionar el protocol.
+
+**Quan revisar-ho:** no cal. Documentat aquí perquè és l'entrada del full de ruta (§Fita 4) que
+tapa aquest forat abans de començar cap agent d'IA de veritat.

@@ -47,6 +47,8 @@ class _FakeView:
     envit_value: int = 0
     pending_envit_value: int | None = None
     envit_opener: Seat | None = None
+    envit_declined_by: Seat | None = None
+    last_truc_raiser: Seat | None = None
     your_envit: EnvitPair = field(
         default_factory=lambda: EnvitPair(cards=(_ONZE_BASTOS, _TRES_COPES), value=8)
     )

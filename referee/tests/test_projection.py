@@ -9,7 +9,8 @@ from random import Random
 
 import pytest
 
-from truc_engine.betting import envit_value, truc_value
+from truc_engine.actions import AcceptEnvit, DeclineEnvit, RaiseEnvit
+from truc_engine.betting import EnvitLevel, envit_value, truc_value
 from truc_engine.cards import Card
 from truc_engine.deal import new_game, start_hand
 from truc_engine.envit import best_envit
@@ -160,6 +161,7 @@ def test_the_envit_in_play_is_public_to_both_seats() -> None:
             assert view.envit_level is state.envit_level
             assert view.pending_envit is state.pending_envit
             assert view.envit_opener == state.envit_opener
+            assert view.envit_declined_by == state.envit_declined_by
             assert view.envit_value == envit_value(
                 state.envit_level, state.target_score, state.scores
             )
@@ -169,6 +171,45 @@ def test_the_envit_in_play_is_public_to_both_seats() -> None:
                 assert view.pending_envit_value == envit_value(
                     state.pending_envit, state.target_score, state.scores
                 )
+
+
+def test_the_last_truc_raiser_is_public_to_both_seats() -> None:
+    """Qui ha pujat el truc l'últim s'ha cantat en veu alta: no es censura."""
+    for state in _states_of_a_whole_game(10):
+        for seat in range(NUM_SEATS):
+            view = project(state, seat, game_id="g")
+            assert view.last_truc_raiser == state.last_truc_raiser
+
+
+def test_an_accepted_envit_and_a_declined_one_are_told_apart() -> None:
+    """Regression: ai/agent-approaches.md §2.
+
+    Seqüència A: seient 0 canta *envit*, seient 1 puja a *dos mes*, seient 0
+    **no ho veu**. Seqüència B: seient 0 canta *envit*, seient 1 **ho veu**.
+    Un cop tancada la ronda, `envit_level`, `pending_envit` i `envit_opener`
+    hi coincideixen exactament —era per això que la vista era indistingible—,
+    tot i que a A els 2 punts de l'opener resten per pagar al tancament i a B
+    ja s'han guanyat."""
+    base = new_game(_seeded(1), target_score=24)
+    opener = base.to_act
+
+    sequence_a = apply_action(base, RaiseEnvit(level=EnvitLevel.ENVIT))
+    sequence_a = apply_action(sequence_a, RaiseEnvit(level=EnvitLevel.DOS_MES))
+    sequence_a = apply_action(sequence_a, DeclineEnvit())
+
+    sequence_b = apply_action(base, RaiseEnvit(level=EnvitLevel.ENVIT))
+    sequence_b = apply_action(sequence_b, AcceptEnvit())
+
+    view_a = project(sequence_a, opener, game_id="g")
+    view_b = project(sequence_b, opener, game_id="g")
+
+    assert view_a.envit_level is view_b.envit_level is EnvitLevel.ENVIT
+    assert view_a.pending_envit is view_b.pending_envit is None
+    assert view_a.envit_opener == view_b.envit_opener == opener
+    assert view_a.envit_value == view_b.envit_value
+
+    assert view_a.envit_declined_by == opener
+    assert view_b.envit_declined_by is None
 
 
 def test_your_envit_is_computed_from_your_own_dealt_cards_only() -> None:

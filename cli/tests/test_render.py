@@ -43,6 +43,7 @@ def _view(
     pending_envit: EnvitLevel | None = None,
     envit_value: int = 0,
     pending_envit_value: int | None = None,
+    envit_declined_by: int | None = None,
     your_envit: EnvitPair = _DEFAULT_ENVIT,
 ) -> PlayerView:
     return PlayerView(
@@ -68,6 +69,8 @@ def _view(
         envit_value=envit_value,
         pending_envit_value=pending_envit_value,
         envit_opener=None,
+        envit_declined_by=envit_declined_by,
+        last_truc_raiser=None,
         your_envit=your_envit,
         your_turn=your_turn,
         legal_actions=tuple(PlayCard(card=card) for card in holding) if your_turn else (),
@@ -176,6 +179,18 @@ def test_an_accepted_envit_shows_its_value_even_without_a_pending_one() -> None:
     view = _view(envit_level=EnvitLevel.ENVIT, envit_value=2)
     text = render.render_envit(view)
     assert "Els envits van a 2 punts." in text
+    assert "No s'ha vist" not in text
+
+
+def test_a_declined_envit_says_so_instead_of_looking_accepted() -> None:
+    """Regression: `envit_level`/`pending_envit` per si sols no distingeixen un
+    envit acceptat d'un de rebutjat (ai/agent-approaches.md §2). Sense
+    `envit_declined_by` a la vista, aquest text seria idèntic al del test de
+    dalt tot i que els punts encara no s'han pagat."""
+    view = _view(envit_level=EnvitLevel.UN_PUNT, envit_value=1, envit_declined_by=1)
+    text = render.render_envit(view)
+    assert "Els envits van a 1 punt." in text
+    assert "No s'ha vist: es paguen al tancament de la mà." in text
 
 
 def test_an_empty_hand_says_so_rather_than_showing_nothing() -> None:

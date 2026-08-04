@@ -65,6 +65,10 @@ def render_envit(view: PlayerView) -> str:
     de `projection.py`, aquest mòdul no en calcula res). Si la teva millor
     parella no lliga, `your_envit.cards` en té només una: l'altra no hi ha
     comptat per a res.
+
+    Un cop tancada la ronda (`pending_envit` és `None`), cal distingir-la
+    d'una d'acceptada: `envit_declined_by` diu si el que hi ha en joc encara
+    s'ha de pagar al tancament de la mà, en lloc de donar-ho per fet.
     """
     cards = " + ".join(render_card_long(card) for card in view.your_envit.cards)
     lines = [f"Els teus envits: {view.your_envit.value} ({cards})."]
@@ -77,6 +81,8 @@ def render_envit(view: PlayerView) -> str:
                 line += f" T'han cantat {level}: {view.pending_envit_value} punts si el veus."
             else:
                 line += f" Has cantat {level}: esperant resposta."
+        elif view.envit_declined_by is not None:
+            line += " No s'ha vist: es paguen al tancament de la mà."
         lines.append(line)
     return "\n".join(lines)
 

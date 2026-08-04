@@ -43,6 +43,8 @@ def _view() -> PlayerView:
         envit_value=0,
         pending_envit_value=None,
         envit_opener=None,
+        envit_declined_by=None,
+        last_truc_raiser=None,
         your_envit=best_envit(dealt),
         your_turn=True,
         legal_actions=(PlayCard(card=card),),
