@@ -18,7 +18,7 @@ La partida es crea sola quan el primer jugador s'hi connecta. Els seients es rep
 
 | Missatge | `type` | Contingut | Notes |
 |---|---|---|---|
-| `JoinGame` | `join_game` | `game_id`, `player_name` (opcional), `target_score` (opcional, ≥ 1) | **Ha de ser el primer missatge.** Qualsevol altra cosa es rebutja i es tanca la connexió |
+| `JoinGame` | `join_game` | `game_id`, `player_name` (opcional), `target_score` (opcional, ≥ 1), `opponent` (opcional) | **Ha de ser el primer missatge.** Qualsevol altra cosa es rebutja i es tanca la connexió |
 | `PlayerAction` | `player_action` | `action` | Ha de ser una de les de `PlayerView.legal_actions` |
 
 `action` és una unió discriminada per `kind`: `play_card`, `raise_truc`, `accept_truc`, `decline_truc`, `raise_envit`, `accept_envit`, `decline_envit`.
@@ -45,6 +45,14 @@ construïda sobre una vista antiga.
 la partida. Si la partida ja hi és (per exemple, el segon jugador que hi seu), el valor
 s'ignora. Un `target_score` inferior a 1 no valida i la connexió es tanca sense cap resposta,
 igual que qualsevol altre `JoinGame` mal format.
+
+`opponent` demana que el `referee` seu un agent del catàleg (`truc_ai.AGENT_CATALOG`, p. ex.
+`dummy`) al seient que quedi lliure i el condueixi ell mateix, sense que calgui una segona
+connexió (decisió 014). Només es té en compte si encara hi ha un seient lliure quan arriba
+aquest `JoinGame`; si ja hi seuen dos humans, s'ignora en silenci. Un nom que no és al catàleg
+es rebutja amb `ActionRejected` i tanca la connexió. L'agent rep exactament la mateixa
+`PlayerView` que rebria un humà en aquell seient —el mateix `project()`, sense cap drecera— i
+juga triant d'entre `legal_actions` com qualsevol altre client (invariant 3 de `CLAUDE.md`).
 
 ## Direcció servidor → client
 

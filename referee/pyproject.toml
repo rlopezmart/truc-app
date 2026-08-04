@@ -5,6 +5,7 @@ description = "Servidor autoritatiu de partida (inclou de moment el gateway)"
 requires-python = ">=3.13"
 dependencies = [
     "truc-engine",
+    "truc-ai",
     "fastapi>=0.115",
     "uvicorn[standard]>=0.34",
 ]
@@ -18,3 +19,4 @@ packages = ["src/truc_referee"]
 
 [tool.uv.sources]
 truc-engine = { workspace = true }
+truc-ai = { workspace = true }

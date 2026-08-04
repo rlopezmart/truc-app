@@ -12,12 +12,14 @@ import asyncio
 from collections.abc import Callable, Iterable
 from contextlib import suppress
 from random import Random
+from typing import TYPE_CHECKING
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from truc_engine.errors import IllegalActionError
 from truc_engine.state import DEFAULT_TARGET_SCORE, Phase, Seat
+from truc_referee.bot_seat import bot_display_name, build_bot, drive_bots
 from truc_referee.messages import (
     ActionRejected,
     ClientMessage,
@@ -28,15 +30,19 @@ from truc_referee.messages import (
 )
 from truc_referee.session import GameFullError, GameSession
 
+if TYPE_CHECKING:
+    from truc_ai import Agent
+
 _CLIENT_MESSAGE = TypeAdapter[ClientMessage](ClientMessage)
 
 
 class _Table:
-    """Una partida i les connexions que hi seuen."""
+    """Una partida, les connexions que hi seuen i els bots que hi seuen sense connexió."""
 
     def __init__(self, session: GameSession) -> None:
         self.session = session
         self.sockets: dict[Seat, WebSocket] = {}
+        self.bots: dict[Seat, Agent] = {}
         self.lock = asyncio.Lock()
 
 
@@ -113,6 +119,9 @@ def create_app(
             # Ningú no rep una vista fins que la taula és plena: abans no hi ha
             # res a jugar, i així les dues connexions van sempre acompassades.
             if table.session.is_full:
+                async with table.lock:
+                    events = drive_bots(table.session, table.bots)
+                await broadcast_events(table, events)
                 await broadcast_views(table)
             await _serve(websocket, table, seat)
         except WebSocketDisconnect:
@@ -140,7 +149,9 @@ def create_app(
     async def _seat_the_player(websocket: WebSocket, table: _Table, join: JoinGame) -> Seat | None:
         """Asseu qui ja ha enviat el `JoinGame` i li diu quin seient té.
 
-        Retorna `None` si no s'ha pogut asseure; la connexió ja queda tancada.
+        Si porta `opponent`, també seu el bot al seient que quedi lliure —
+        decisió 014. Retorna `None` si no s'ha pogut asseure ningú; la
+        connexió ja queda tancada.
         """
         async with table.lock:
             try:
@@ -150,6 +161,16 @@ def create_app(
                 await websocket.close()
                 return None
             table.sockets[seat] = websocket
+
+            if join.opponent is not None and not table.session.is_full:
+                bot_seat = table.session.join(bot_display_name(join.opponent))
+                try:
+                    table.bots[bot_seat] = build_bot(join.opponent, rng_factory())
+                except ValueError as error:
+                    table.session.leave(bot_seat)
+                    await send(websocket, ActionRejected(reason=str(error)))
+                    await websocket.close()
+                    return None
 
         await send(
             websocket,
@@ -181,6 +202,7 @@ def create_app(
                 except IllegalActionError as error:
                     await send(websocket, ActionRejected(reason=str(error)))
                     continue
+                events = (*events, *drive_bots(table.session, table.bots))
 
             await broadcast_events(table, events)
             await broadcast_views(table)

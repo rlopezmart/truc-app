@@ -965,6 +965,7 @@ version = "0.1.0"
 source = { editable = "referee" }
 dependencies = [
     { name = "fastapi" },
+    { name = "truc-ai" },
     { name = "truc-engine" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -972,6 +973,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "truc-ai", editable = "ai" },
     { name = "truc-engine", editable = "engine" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
 ]
