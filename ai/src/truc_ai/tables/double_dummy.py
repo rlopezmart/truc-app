@@ -17,6 +17,7 @@ sense haver-ho de raonar a mà.
 """
 
 import json
+from collections import Counter
 from functools import cache
 from itertools import combinations
 from pathlib import Path
@@ -196,3 +197,39 @@ def double_dummy_winner(mine: Triple, theirs: Triple, *, mine_is_hand_leader: bo
     hand_leader = 0 if mine_is_hand_leader else 1
     bit = (triple_index[mine_sorted] * num_triples + triple_index[theirs_sorted]) * 2 + hand_leader
     return bool(bits[bit // 8] & (1 << (bit % 8)))
+
+
+def _triple_frequencies() -> dict[Triple, int]:
+    """Quantes de les C(36,3) mans reals tenen cada triple de força."""
+    counts: Counter[Triple] = Counter()
+    for combo in combinations(range(len(DECK)), 3):
+        a, b, c = sorted(strength(DECK[i]) for i in combo)
+        counts[(a, b, c)] += 1
+    return dict(counts)
+
+
+_TRIPLE_FREQUENCY: Final[dict[Triple, int]] = _triple_frequencies()
+
+
+@cache
+def marginal_win_probability(mine: Triple, *, mine_is_hand_leader: bool) -> float:
+    """Probabilitat de guanyar el truc amb `mine`, contra un rival **uniforme
+    sobre totes les mans possibles** (no només sobre les compatibles amb
+    `mine`).
+
+    És una **aproximació**, pensada com a característica barata per a una
+    política (`ai/features.py`), no com una taula d'equitat exacta: a
+    diferència d'`ai.tables.envit_equity`, no exclou les pròpies cartes del
+    conjunt de mans rivals possibles (una mà rival que reutilitzés una carta
+    pròpia és, estrictament, impossible). Amb només 3 de 36 cartes excloses i
+    588 triples ja força agregats, el biaix que introdueix és petit i
+    s'assumeix a canvi de no haver de mantenir una segona taula pesada com la
+    d'envits. Memoritzada: només 588 x 2 valors possibles en total.
+    """
+    total = sum(_TRIPLE_FREQUENCY.values())
+    wins = sum(
+        count
+        for theirs, count in _TRIPLE_FREQUENCY.items()
+        if double_dummy_winner(mine, theirs, mine_is_hand_leader=mine_is_hand_leader)
+    )
+    return wins / total

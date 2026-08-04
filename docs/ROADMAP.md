@@ -88,8 +88,16 @@ real del joc (§1). Només 1 contra 1 — el 2 contra 2 és una fita a part.
       precalculades — `tables/envit_equity.py`, `tables/double_dummy.py` (decisió 015)
 - [x] `ai`: recorregut ràpid de l'arbre d'una mà, amb prova de conformitat contra `engine`
       (`fasthand.py`; ~4-5× més ràpid, no les ≥50× esperades — vegeu ai/README.md)
-- [ ] `ai`: agent de política paramètrica calibrat per millor resposta (opció D) — primer oponent
+- [x] `ai`: agent de política paramètrica calibrat per millor resposta (opció D) — primer oponent
       decent i interpretable, i model d'oponent per als agents següents
+      (`features.py`, `policy.py`, `policy_agent.py`; catàleg `policy`/`policy-facil`;
+      calibrat amb `sim.calibrate` — ~62-65% contra `dummy`, validat fora de mostra, no el
+      >80% que apuntava aquest full de ruta: la cerca local que hi ha darrere és més senzilla
+      que el *fictitious play* complet d'ai/agent-approaches.md §3-D — vegeu ai/README.md)
+
+**Fita 4 completa.** Les sis caselles anteriors deixen `--opponent policy` jugable d'extrem a
+extrem des del `cli`, i la infraestructura (`sim.match`, `sim.arena`, les taules exactes,
+`fasthand`) reutilitzable per qualsevol enfocament posterior de la fita 6.
 
 ## Fita 5 — Frontend web
 

@@ -51,11 +51,41 @@ contra l'últim agent, que és com els cicles passen desapercebuts durant setman
 pròpia llavor derivada de `seed`, així que el resultat és reproduïble i **idèntic** en sèrie o en
 paral·lel, amb el nombre de treballadors que sigui.
 
+## Calibrar la política paramètrica (`calibrate.py`)
+
+`calibrate()` puja de turó (*hill-climbing* amb soroll gaussià) sobre els pesos d'una
+`truc_ai.PolicyParams`, partint d'`heuristic_prior()` (el punt de partida interpretable de
+§3-D: partir de tots els pesos a zero no convergeix en un temps raonable) i mesurant cada
+candidat contra un oponent amb `play_duplicate()`. Viu a `sim`, no a `ai`, perquè hi calen
+`sim.match` i el catàleg d'oponents.
+
+Cada iteració fa servir un **lot d'avaluació nou**: `best` i `candidate` sempre sobre el mateix
+lot, però un de diferent a cada iteració. Reutilitzar sempre el mateix lot va ser el primer
+intent i es va descartar en veure com de gran era la diferència entre el resultat *in-sample*
+(0,625 sobre el lot fix) i el resultat contra un lot independent (0,54): la cerca en memoritzava
+les particularitats en lloc d'aprendre una estratègia que generalitzés.
+
+**No és** el *fictitious play* complet que descriu ai/agent-approaches.md §3-D (jugar contra la
+mitjana històrica d'oponents en lloc de contra un de fix, precisament per evitar cicles), sinó
+una cerca local molt més senzilla. Calibra contra `engine` directament, no `ai.fasthand`: a
+aquesta escala (desenes d'iteracions, desenes de repartiments duplicats cadascuna) `engine` ja
+és prou ràpid, i integrar `fasthand` aquí voldria dir reconstruir el bucle de repartiment de
+mans que `sim.match.play_game` ja fa.
+
+```bash
+uv run python -m truc_sim.calibrate --iterations 80 --seed 7 --target-score 24 \
+    --out ai/src/truc_ai/data/policy_d.json
+```
+
+El resultat que hi ha versionat: **~62-65% de victòries contra `dummy`, validat fora de mostra**
+sobre milers de partides independents — molt per sota del >80% que apuntava el pla original,
+però una millora real i estable, no soroll.
+
 ## Executar
 
 ```bash
 uv run python -m truc_sim --a dummy --games 2000 --seed 1                    # contra la piscina congelada
-uv run python -m truc_sim --a dummy --b dummy --games 10000 --seed 1 --workers 8 --json out.json
+uv run python -m truc_sim --a policy --b dummy --games 2000 --seed 1 --workers 8
 ```
 
 ## Proves lentes
@@ -71,5 +101,6 @@ uv run pytest -m "not slow"    # el que corre a cada push
 
 ## Estat
 
-`match.py` (`play_game`/`play_duplicate`/`GameResult`) i `arena.py` (`run_match`/`MatchStats`,
-`python -m truc_sim`) fets. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).
+`match.py` (`play_game`/`play_duplicate`/`GameResult`), `arena.py` (`run_match`/`MatchStats`,
+`python -m truc_sim`) i `calibrate.py` (`calibrate`, `python -m truc_sim.calibrate`) fets.
+Fita 4 completa. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).

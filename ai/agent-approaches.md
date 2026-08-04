@@ -557,6 +557,11 @@ No són alternatives excloents: comparteixen infraestructura i cadascuna fa mill
 
 **Passa 2 — l'opció D** (~1 setmana). Et dóna de seguida un oponent decent al `cli`, un model
 d'oponent per a la inferència, un punt d'ancoratge d'Elo i una base de comparació interpretable.
+(fet: `ai/features.py`, `ai/policy.py`, `ai/policy_agent.py`, catàleg `policy`/`policy-facil`.
+Calibrat amb `sim.calibrate` — pujada de turó des d'un prior interpretable, no el *fictitious
+play* complet d'aquesta secció; decisió 016. Resultat: ~62-65% contra `dummy`, validat fora de
+mostra — un oponent de bar decent, no el «bar sòlid» de 300-800 mil·lipunts/mà que apuntava
+aquesta taula; pujar-hi el sostre amb *fictitious play* de debò queda per a la fita 6.)
 
 **Passa 3 — l'opció B** (~1–2 setmanes). Puja molt el nivell amb poca feina i construeix el
 filtre de partícules, que és la peça que després reutilitzen C i F.

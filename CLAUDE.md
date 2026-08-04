@@ -105,7 +105,7 @@ Aquestes regles són globals i no es negocien component a component.
 | `engine/` | Motor de regles pur. Tipus del domini, accions legals, resolució de basses i puntuació. El cor del projecte. | [engine/README.md](engine/README.md) |
 | `referee/` | Servidor autoritatiu de partida. Estat de la sessió, torns, temporitzadors, projecció de la vista per jugador. | [referee/README.md](referee/README.md) |
 | `gateway/` | Identitat, sessions, lobby i emparellament. Arrenca fusionat amb `referee`; s'extreu quan creixi. | [gateway/README.md](gateway/README.md) |
-| `ai/` | Agents d'IA. Interfície base, agent aleatori de referència i agent MCTS. | [ai/README.md](ai/README.md) |
+| `ai/` | Agents d'IA. Interfície base, agent aleatori de referència i agent de política paramètrica calibrada. | [ai/README.md](ai/README.md) |
 | `sim/` | Simulador sense xarxa ni interfície. Executa milers de partides per equilibrar regles i avaluar agents. | [sim/README.md](sim/README.md) |
 | `cli/` | Client de terminal. Dos jugadors a la mateixa pantalla, pel mateix protocol que qualsevol altre client. | [cli/README.md](cli/README.md) |
 | `frontend/` | Client web. Stack encara per decidir. | [frontend/README.md](frontend/README.md) |

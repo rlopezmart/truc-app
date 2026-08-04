@@ -83,3 +83,9 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | guanyador del doble mort | `double_dummy_winner` | `ai/tables/double_dummy.py`. Jugant totes dues bandes de manera òptima |
 | recorregut ràpid d'una mà | `fasthand` | `ai/fasthand.py`. Traducció d'`engine.rules` a Python pla, sense Pydantic, per a la cerca |
 | estat ràpid d'una mà | `HandState` (`ai.fasthand`) | Àmbit d'una sola mà, no una partida sencera. `apply_action()` en retorna sempre un de nou |
+| característiques d'una vista | `extract_features` | `ai/features.py`. ~14 valors barats d'`AgentView` per a la política paramètrica |
+| política paramètrica | `PolicyParams` | `ai/policy.py`. Un logit lineal per categoria d'acció, amb softmax sobre `legal_actions` |
+| categoria d'acció | `category_of` | `ai/policy.py`. A quina fila de `PolicyParams` pertany una acció (jugar la carta k-èsima, pujar a un graó...) |
+| prior interpretable | `heuristic_prior` | `ai/policy.py`. Punt de partida triat a mà per calibrar, no coeficients apresos |
+| agent de política paramètrica | `PolicyAgent` | `ai/policy_agent.py`. Catàleg `policy`/`policy-facil` (decisió 016) |
+| calibrar la política | `calibrate` | `sim/calibrate.py`. Pujada de turó contra un oponent, no *fictitious play* complet (decisió 016) |
