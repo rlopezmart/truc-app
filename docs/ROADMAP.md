@@ -78,6 +78,9 @@ cal (l'excepció d'envidar abans de respondre al primer *Truc* de la mà).
 - [x] `referee`: la projecció ensenya l'envit en curs i els envits propis (`your_envit`); la
       sessió emet `envit_resolved` amb el recompte abans de `hand_resolved`
 - [x] `cli`: oferir els envits a banda del truc, amb una lletra pròpia per graó
+- [x] `referee`: exposar `envit_declined_by` i `last_truc_raiser` a `PlayerView`/`AgentView`
+      (decisió 012) — forat detectat mesurant el joc a
+      [ai/agent-approaches.md](../ai/agent-approaches.md) §2
 
 ## Fita 5 — Frontend web
 

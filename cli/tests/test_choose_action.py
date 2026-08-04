@@ -61,6 +61,8 @@ def _view(
         envit_value=0,
         pending_envit_value=None if pending_envit is None else 4,
         envit_opener=None,
+        envit_declined_by=None,
+        last_truc_raiser=None,
         your_envit=_DEFAULT_ENVIT,
         your_turn=True,
         legal_actions=legal_actions,

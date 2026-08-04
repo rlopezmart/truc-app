@@ -190,6 +190,15 @@ def test_accepting_reports_a_bet_accepted_event_with_its_value() -> None:
     assert session.state.truc_level is TrucLevel.TRUC
 
 
+def test_last_truc_raiser_is_visible_to_both_seats() -> None:
+    session = _session()
+    seat = session.state.to_act
+    session.submit(seat, RaiseTruc(level=TrucLevel.TRUC))
+    session.submit(opponent(seat), AcceptTruc())
+    for watcher in range(NUM_SEATS):
+        assert session.view(watcher).last_truc_raiser == seat
+
+
 def test_only_the_responder_can_act_while_a_bet_is_pending() -> None:
     session = _session()
     seat = session.state.to_act
@@ -269,6 +278,23 @@ def test_declining_an_envit_reports_declined_and_does_not_end_the_hand() -> None
     assert [event.kind for event in events] == [EventKind.ENVIT_DECLINED]
     assert session.state.phase is Phase.PLAYING
     assert session.state.envit_declined_by == opponent(seat)
+
+
+def test_a_declined_envit_stays_visible_to_both_seats_for_the_rest_of_the_hand() -> None:
+    """Regression: ai/agent-approaches.md §2. Sense `envit_declined_by` a la
+    vista, la resta de la mà es juga a cegues sobre si els punts de l'envit ja
+    estan guanyats o encara es deuen al tancament."""
+    session = _session()
+    seat = session.state.to_act
+    session.submit(seat, RaiseEnvit(level=EnvitLevel.ENVIT))
+    session.submit(opponent(seat), DeclineEnvit())
+
+    for watcher in range(NUM_SEATS):
+        assert session.view(watcher).envit_declined_by == opponent(seat)
+
+    session.submit(session.state.to_act, RaiseTruc(level=TrucLevel.TRUC))
+    for watcher in range(NUM_SEATS):
+        assert session.view(watcher).envit_declined_by == opponent(seat)
 
 
 def test_an_accepted_envit_is_resolved_before_the_hand_when_it_closes() -> None:

@@ -57,6 +57,8 @@ def project(state: GameState, seat: Seat, *, game_id: str) -> PlayerView:
             else None
         ),
         envit_opener=state.envit_opener,
+        envit_declined_by=state.envit_declined_by,
+        last_truc_raiser=state.last_truc_raiser,
         your_envit=best_envit(state.dealt[seat]),
         your_turn=your_turn,
         legal_actions=legal_actions(state) if your_turn else (),

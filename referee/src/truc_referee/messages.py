@@ -125,6 +125,19 @@ class PlayerView(_Message):
     envit_opener: Seat | None
     """Qui ha obert la ronda d'envits d'aquesta mà. `None` si encara no s'hi ha envidat."""
 
+    envit_declined_by: Seat | None
+    """Qui ha rebutjat la ronda d'envits d'aquesta mà, o `None` si no se n'ha rebutjat cap
+    (ni cantat, ni acceptada). Públic: a la taula tothom ha sentit el «no la veig». Sense
+    aquest camp, un envit acceptat i un envit rebutjat es veuen idèntics un cop tancada la
+    ronda —mateix `envit_level`, mateix `pending_envit`— tot i que un ja ha pagat els punts
+    i l'altre encara els deu al tancament de la mà."""
+
+    last_truc_raiser: Seat | None
+    """Qui ha pujat el truc l'últim, a tota la mà. `None` si encara no s'ha cantat cap
+    truc. Públic pel mateix motiu que `envit_declined_by`: s'ha cantat en veu alta, i encara
+    que ja és derivable de `legal_actions`, fer-ho explícit estalvia que cada client ho
+    torni a deduir."""
+
     your_envit: EnvitPair
     """La teva millor parella d'envit, calculada sobre les teves pròpies cartes
     repartides. Mai les de l'oponent."""
