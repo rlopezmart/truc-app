@@ -267,3 +267,58 @@ repositori (frontend, fita 5), caldrà donar-los valor per defecte o versionar e
 
 **Quan revisar-ho:** no cal. Documentat aquí perquè és l'entrada del full de ruta (§Fita 4) que
 tapa aquest forat abans de començar cap agent d'IA de veritat.
+
+---
+
+## 013 — La projecció de seient baixa a `engine`
+
+**Decisió:** moure la censura de `referee/projection.py` a `engine/src/truc_engine/view.py`:
+un model `SeatView` (frozen, els mateixos camps que `PlayerView` menys `type` i `game_id`) i
+una funció pura `project_seat(state, seat) -> SeatView`. `referee/projection.py` queda com una
+capa fina: `PlayerView(game_id=game_id, **project_seat(state, seat).model_dump())`, i continua
+sent **l'únic lloc** on es construeix un `PlayerView` (invariant 4 intacte).
+
+**Per què:** què és públic i què és ocult **és una regla del joc**, no una decisió de
+transport. Fins ara vivia a `referee` perquè només calia per servir el WebSocket, però `sim`
+(fita 4) necessita donar vistes censurades als agents sense arrossegar FastAPI/uvicorn ni
+inventar-se una segona implementació de la censura que pogués divergir de la de veritat.
+Amb `project_seat()` a `engine`, `sim` la crida directament i `ai` es prova amb `SeatView` en
+lloc d'una vista falsa mínima.
+
+**Renúncia:** `engine` guanya un mòdul que coneix `Action`/`legal_actions()` a més dels tipus
+de domini; segueix sent Python pur amb Pydantic, cap dependència nova. El redactat de
+l'invariant 4 de `CLAUDE.md` s'ha hagut de matisar: «el referee projecta» ara vol dir «crida
+`engine.project_seat()`», no que la censura visqui allà.
+
+**Quan revisar-ho:** no cal. És la base sobre la qual `sim` i els enfocaments d'IA de la fita 4
+i posteriors donen vistes als agents.
+
+---
+
+## 014 — El `referee` pot seure un agent sense passar per cap client
+
+**Decisió:** `JoinGame` guanya un camp opcional `opponent: str | None`. Quan hi és i el seient
+que queda és lliure, el servidor construeix l'agent d'aquell nom (`truc_ai.build_agent`) i el
+condueix ell mateix des de `referee/bot_seat.py`, cridant `GameSession.view()`/`submit()`
+—el mateix camí que ja fa servir qualsevol connexió humana— cada vegada que li toca jugar.
+
+**Per què:** fins ara qui seia un agent era el `cli` (decisió 008), que calia córrer com a
+segon procés encara que ningú el mirés. Amb un sol humà connectat ja n'hi ha prou per jugar
+contra la màquina, que és el que demana la fita 4. L'agent no guanya cap accés privilegiat:
+`drive_bots()` només veu la `PlayerView` que `project()` li dona, exactament com un humà
+(invariant 3).
+
+**Alternatives descartades:** un transport de loopback que fes passar el bot pels mateixos
+missatges del protocol sense socket real (més fidel a «l'IA és un client», però una capa
+d'indirecció més per a poc guany, ja que `drive_bots()` ja crida els mateixos mètodes de
+`GameSession` que un client de debò acaba desencadenant), i un procés client separat que es
+connectés de veritat (converteix el bot en «un client més» de manera literal, però obliga a
+aixecar un segon procés per jugar-hi sol, que és precisament el que aquesta decisió evita).
+
+**Renúncia:** `referee` guanya una aresta nova al DAG, `referee` → `ai`, que no hi era prevista
+a `CLAUDE.md` (només `cli` hi apuntava). Un nom d'agent que no és al catàleg es rebutja amb
+`ActionRejected` i tanca la connexió humana també, no només la del bot que no s'ha pogut crear.
+
+**Quan revisar-ho:** si mai cal seure més d'un bot a la mateixa taula sense cap humà (per
+exemple, perquè `sim` vulgui fer-ho jugar per xarxa en lloc de cridar `engine` en procés), o si
+el `gateway` (decisió 003) assumeix l'emparellament i aquesta decisió s'hi hagi de traslladar.

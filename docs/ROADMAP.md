@@ -76,7 +76,8 @@ real del joc (§1). Només 1 contra 1 — el 2 contra 2 és una fita a part.
 - [x] `cli`: seure un agent del catàleg a qualsevol dels dos seients
       (`--player1`/`--player2`) i triar la puntuació objectiu (`--target-score`) en crear
       la partida. Avui qui asseu l'agent és el `cli`, no el `referee` — vegeu decisió 008
-- [ ] Que el `referee` admeti seure un agent en un seient sense passar per cap client
+- [x] Que el `referee` admeti seure un agent en un seient sense passar per cap client
+      (`JoinGame.opponent`, decisió 014; `cli --opponent` en dona l'ús d'una sola connexió)
 - [ ] `sim`: motor de partides de veritat — jugar N partides entre dos agents, amb llavor, i
       repartiments duplicats (mateix repartiment amb els seients intercanviats) per reduir la
       variància

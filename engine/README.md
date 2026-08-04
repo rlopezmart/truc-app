@@ -28,6 +28,15 @@ La font de veritat de les regles és [docs/game-rules.md](../docs/game-rules.md)
 Si el codi i el document discrepen, mana el document. Els noms dels identificadors surten
 de [docs/glossary.md](../docs/glossary.md) i no s'improvisen.
 
+## La censura també és una regla (`view.py`)
+
+Què és públic i què és ocult **és una regla del joc**, no una decisió de transport (decisió
+013 de [docs/decisions.md](../docs/decisions.md)): `view.py` defineix `SeatView` —la vista
+censurada d'un seient, immutable— i `project_seat(state, seat)`, que la calcula. `referee`
+hi afegeix només `type` i `game_id` per construir el `PlayerView` que viatja pel protocol
+(invariant 4); `sim` la crida directament per donar vistes als agents sense haver d'importar
+`referee`. `SeatView` és, camp per camp, el `Protocol AgentView` que demana `ai`.
+
 ## Qualitat
 
 És l'únic paquet amb porta de cobertura: **90%** (vegeu [docs/decisions.md](../docs/decisions.md) 005).
