@@ -123,7 +123,7 @@ d'existir com a mòdul de `ai` independentment de quin enfocament s'acabi triant
 
 ---
 
-## 2. Un forat a la projecció que s'ha de tapar abans de res
+## 2. Un forat a la projecció que s'ha de tapar abans de res (bug ja resolt)
 
 Mesurant això n'he trobat un de gruixut, i afecta tant els agents com els humans.
 
@@ -540,7 +540,7 @@ barreja segura està ben posada.
 No són alternatives excloents: comparteixen infraestructura i cadascuna fa millor la següent.
 
 **Passa 0 — tapar el forat.** `envit_declined_by` (i `last_truc_raiser`) a `PlayerView` i
-`AgentView`. Mig dia. Bloqueja tota la resta.
+`AgentView`. Mig dia. Bloqueja tota la resta. (bug ja resolt)
 
 **Passa 1 — la infraestructura compartida** (~1 setmana). Val per a *tots* els enfocaments:
 
