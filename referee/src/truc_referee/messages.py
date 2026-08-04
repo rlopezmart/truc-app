@@ -39,6 +39,10 @@ class JoinGame(_Message):
     player_name: str | None = None
     target_score: Annotated[int, Field(ge=1)] | None = None
     """Només es té en compte si la partida encara no existeix."""
+    opponent: str | None = None
+    """Nom d'un agent del catàleg (`truc_ai.AGENT_CATALOG`) perquè el `referee` l'assegui al
+    seient lliure i el condueixi ell mateix, en lloc d'esperar un altre client (decisió 014).
+    Només es té en compte si el seient encara és lliure quan arriba aquest missatge."""
 
 
 class PlayerAction(_Message):
