@@ -192,3 +192,48 @@ ha de reinicialitzar a cada mà.
 **Quan revisar-ho:** a la fita 4, quan arribin els envits. Si acaben necessitant el seu propi
 enclavament de torn, caldrà decidir si hi entren com una altra `Phase` o si BETTING es
 generalitza per cobrir totes dues coses.
+
+---
+
+## 011 — Els envits tenen la seva pròpia `Phase`, escala i camps d'estat
+
+**Decisió:** afegir `Phase.ENVIT_BETTING` com a fase pròpia, independent de `Phase.TRUC_BETTING`
+(no una generalització d'una `BETTING` compartida, tal com deixava obert la decisió 010), i
+renombrar simètricament tot el que abans es deia «bet» a seques: `BetLevel` → `TrucLevel`,
+`bet_level` → `truc_level`, `RaiseBet`/`Accept`/`Decline` → `RaiseTruc`/`AcceptTruc`/`DeclineTruc`,
+etc. Els envits guanyen la seva pròpia escala (`EnvitLevel`), les seves pròpies accions
+(`RaiseEnvit`/`AcceptEnvit`/`DeclineEnvit`) i camps nous a `GameState`: `dealt`, `envit_level`,
+`pending_envit`, `envit_opener`, `envit_declined_by`, `envit_winner`, `envit_points`,
+`envit_showdown` i `truc_points`.
+
+**Per què:** una ronda d'envits pot **niar-se dins** d'una ronda de truc pendent (l'excepció
+d'envidar abans de respondre al primer *Truc* de la mà), així que en aquell moment hi ha
+simultàniament un `pending_truc` sense resoldre i una decisió d'envit en curs: calen dos jocs de
+camps independents, no un de compartit. Un cop es necessiten dues escales a la vegada, cap de les
+dues es pot continuar dient «bet» sense ambigüitat, d'aquí el renom simètric.
+
+`dealt` calia perquè `holdings` es buida en jugar cartes, però els envits es calculen sobre les
+**tres cartes originals** i el recompte pot arribar després que ja se n'hagi jugat alguna.
+
+Els envits es paguen al **tancament de la mà**, no a l'acte de rebutjar-los (a diferència del
+truc, on no veure acaba la mà immediatament): així ho diu game-rules.md, i és l'única manera que
+un truc encara en joc es pugui seguir jugant després que algú hagi dit que no a un envit.
+D'aquí `envit_declined_by`, que marca qui ha rebutjat sense acabar res.
+
+Al tancament, els envits es resolen **abans** que el truc perquè, si per si sols ja fan guanyar la
+partida, el truc no ha d'arribar a pagar-se —altrament un truc en joc podria decidir la partida
+en un moment en què, per l'ordre de prioritat que marca el document, ja l'havien decidit els
+envits. D'aquí que `truc_points` existeixi com a camp separat de `truc_winner`: es continua sabent
+qui ha guanyat el truc encara que quedi a 0 punts perquè els envits ja han tancat la partida.
+
+Al recompte, el rival que guanya mostra la parella de valor **mínim** que li basta, no la seva
+millor (`minimal_winning_pair()` a `engine/envit.py`): és el que fa un jugador real a la taula, i
+revelar-ne menys de la que caldria seria trencar la censura sense necessitat.
+
+**Renúncia:** el renom simètric va tocar la immensa majoria de fitxers del projecte (`engine`,
+`referee`, `ai`, `cli` i els seus tests) en un sol pas mecànic, encara que no aportés cap
+funcionalitat nova per si sol.
+
+**Quan revisar-ho:** a la fita 6, quan arribi el 2 contra 2. Les senyes entre membres d'una
+parella poden voler el seu propi cicle de fase, i caldrà decidir si hi encaixen com una variant
+d'`ENVIT_BETTING` o com una cosa completament diferent.

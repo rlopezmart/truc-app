@@ -36,11 +36,14 @@ uv run uvicorn truc_referee.server:app --reload
 
 ## Estat
 
-Funciona per a la fita 2. Hi ha els models del protocol, la projecció censurada, la sessió de
-partida i el servidor de WebSocket, i s'hi pot jugar una partida sencera d'1 contra 1 amb
-l'escala del truc. La projecció ensenya l'aposta en curs (`truc_level`, `pending_truc`,
-`truc_value`, `pending_truc_value`), i la sessió tradueix cada pujada, acceptació i rebuig al seu
-`GameEvent` propi.
+Funciona per a la fita 4. Hi ha els models del protocol, la projecció censurada, la sessió de
+partida i el servidor de WebSocket, i s'hi pot jugar una partida sencera d'1 contra 1 amb el truc
+i els envits. La projecció ensenya l'aposta de truc en curs (`truc_level`, `pending_truc`,
+`truc_value`, `pending_truc_value`), la d'envits (`envit_level`, `pending_envit`, `envit_value`,
+`pending_envit_value`, `envit_opener`) i els envits propis del jugador (`your_envit`, calculat
+sobre les seves pròpies cartes repartides). La sessió tradueix cada pujada, acceptació i rebuig al
+seu `GameEvent` propi, i emet `envit_resolved` amb el recompte abans de `hand_resolved`: els
+envits es paguen primer.
 
 Tot viu en memòria: no hi ha ni persistència, ni reconnexió, ni temporitzadors, ni lobby.
 Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).

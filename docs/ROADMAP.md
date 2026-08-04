@@ -58,10 +58,26 @@ diferents de la mateixa escala, vegeu la decisió 010.
 - [ ] Que el `referee` admeti seure un agent en un seient sense passar per cap client
 - [ ] `ai`: agent MCTS amb determinització sobre la informació oculta
 
-## Fita 4 — Els envits
+## Fita 4 — Els envits ✅
 
-- [ ] Especificar-los a [game-rules.md](game-rules.md)
-- [ ] Implementar-los a `engine`, `referee` i els clients
+S'ha avançat respecte de l'ordre d'aquest full de ruta: la fita 3 encara té pendents `sim` i
+l'agent MCTS, però tancar les *regles* del joc abans de posar-hi més agents a sobre evita haver
+de refer un MCTS ja entrenat quan arribessin els envits.
+
+El renom simètric de la decisió 011 va tocar la majoria de fitxers del projecte: `BetLevel` i
+companyia («del truc a seques») passen a `TrucLevel`, i els envits guanyen la seva pròpia escala
+(`EnvitLevel`) i la seva pròpia `Phase.ENVIT_BETTING`, niada dins d'una ronda de truc pendent quan
+cal (l'excepció d'envidar abans de respondre al primer *Truc* de la mà).
+
+- [x] Especificar-los a [game-rules.md](game-rules.md): l'escala, el càlcul del valor d'una mà i
+      l'ordre de tancament (els envits es paguen abans que el truc)
+- [x] Afegir els termes nous al [glossari](glossary.md)
+- [x] `engine`: `envit.py` (valor de cada carta, *lligar*, millor parella i parella mínima que
+      guanya), l'escala `EnvitLevel`, les accions `RaiseEnvit`/`AcceptEnvit`/`DeclineEnvit`, la
+      finestra d'envits i el tancament de la mà amb prioritat pels envits (decisió 011)
+- [x] `referee`: la projecció ensenya l'envit en curs i els envits propis (`your_envit`); la
+      sessió emet `envit_resolved` amb el recompte abans de `hand_resolved`
+- [x] `cli`: oferir els envits a banda del truc, amb una lletra pròpia per graó
 
 ## Fita 5 — Frontend web
 
