@@ -64,14 +64,12 @@ cal (l'excepció d'envidar abans de respondre al primer *Truc* de la mà).
       sessió emet `envit_resolved` amb el recompte abans de `hand_resolved`
 - [x] `cli`: oferir els envits a banda del truc, amb una lletra pròpia per graó
 - [x] `referee`: exposar `envit_declined_by` i `last_truc_raiser` a `PlayerView`/`AgentView`
-      (decisió 012) — forat detectat mesurant el joc a
-      [ai/agent-approaches.md](../ai/agent-approaches.md) §2
+      (decisió 012)
 
 ## Fita 4 — Jugar-hi contra la màquina (1 contra 1)
 
 Ordre recomanat a [ai/agent-approaches.md](../ai/agent-approaches.md) §5, un cop mesurada la mida
-real del joc (§1) i tapat el forat de projecció de la fita 3 (§2). Només 1 contra 1 — el
-2 contra 2 és la fita 6 i no compta per a res d'això.
+real del joc (§1). Només 1 contra 1 — el 2 contra 2 és una fita a part.
 
 - [x] `ai`: interfície base d'agent (`Agent`, `AgentView`) i agent aleatori de referència
       (`RandomAgent`, catàleg `dummy`)
@@ -79,17 +77,16 @@ real del joc (§1) i tapat el forat de projecció de la fita 3 (§2). Només 1 c
       (`--player1`/`--player2`) i triar la puntuació objectiu (`--target-score`) en crear
       la partida. Avui qui asseu l'agent és el `cli`, no el `referee` — vegeu decisió 008
 - [ ] Que el `referee` admeti seure un agent en un seient sense passar per cap client
-- [ ] `sim`: motor de partides de veritat — jugar N partides entre dos agents, amb llavor
-- [ ] `sim`: repartiments duplicats (el mateix repartiment amb els seients intercanviats) per
-      reduir la variància en comparar agents (agent-approaches.md §5, §6)
+- [ ] `sim`: motor de partides de veritat — jugar N partides entre dos agents, amb llavor, i
+      repartiments duplicats (mateix repartiment amb els seients intercanviats) per reduir la
+      variància
+- [ ] `sim`: eina per executar experiments i mesurar la força d'un agent per comparació (partides
+      entre agents, ancoratge a `RandomAgent`)
 - [ ] `ai`: taula exacta d'equitat d'envits (§1.3) i taula de doble mort del joc de cartes (§1.2c),
       precalculades
 - [ ] `ai`: recorregut ràpid de l'arbre d'una mà, amb prova de conformitat contra `engine`
 - [ ] `ai`: agent de política paramètrica calibrat per millor resposta (opció D) — primer oponent
       decent i interpretable, i model d'oponent per als agents següents
-- [ ] `ai`: agent PIMC amb filtre de partícules bayesià sobre la taula de doble mort (opció B)
-- [ ] `ai`: agent IS-MCTS amb determinització sobre el posterior d'inferència (opció C)
-- [ ] `ai`: capa d'explotació amb model bayesià de l'oponent per arquetips (opció F)
 
 ## Fita 5 — Frontend web
 
@@ -98,7 +95,14 @@ real del joc (§1) i tapat el forat de projecció de la fita 3 (§2). Només 1 c
 - [ ] Client web que parli el mateix protocol
 - [ ] Pas de construcció del frontend a la CI
 
-## Fita 6 — 2 contra 2
+## Fita 6 — Agent avançat (1 contra 1)
+
+Pujar el sostre de força per sobre de l'opció D. Candidat més probable: opció A d'
+[ai/agent-approaches.md](../ai/agent-approaches.md) (CFR+ exacte per inducció endarrere sobre el
+marcador), amb les opcions B, C i F com a possibles passes intermèdies. Encara queda lluny;
+sense detallar-ho fins que hi arribem.
+
+## Fita 7 — 2 contra 2
 
 - [ ] Especificar-ho a [game-rules.md](game-rules.md), incloent-hi les senyes si n'hi ha
 - [ ] Generalitzar `engine` a 4 seients i 2 parelles
