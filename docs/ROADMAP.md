@@ -66,7 +66,7 @@ cal (l'excepció d'envidar abans de respondre al primer *Truc* de la mà).
 - [x] `referee`: exposar `envit_declined_by` i `last_truc_raiser` a `PlayerView`/`AgentView`
       (decisió 012)
 
-## Fita 4 — Jugar-hi contra la màquina (1 contra 1)
+## Fita 4 — Jugar-hi contra la màquina (1 contra 1) ✅
 
 Ordre recomanat a [ai/agent-approaches.md](../ai/agent-approaches.md) §5, un cop mesurada la mida
 real del joc (§1). Només 1 contra 1 — el 2 contra 2 és una fita a part.

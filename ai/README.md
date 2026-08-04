@@ -98,4 +98,6 @@ mort), el recorregut ràpid d'una mà i l'agent de política paramètrica calibr
 ## Enfocaments en estudi
 
 [agent-approaches.md](agent-approaches.md) mesura la mida real del joc d'1 contra 1 i compara
-sis maneres de construir-hi agents. És un document de disseny: encara no s'ha decidit res.
+sis maneres de construir-hi agents. La fita 4 ha implementat l'opció D (aquest paquet); les
+opcions A, B, C, E i F —per pujar el sostre de força per sobre de `policy`— són a la fita 6,
+encara sense decidir quina.
