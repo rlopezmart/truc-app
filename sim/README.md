@@ -34,10 +34,28 @@ de comparar dos agents en un factor d'~4 (ai/agent-approaches.md §6).
 superar-la mai (cada mà reparteix com a mínim un punt). Si hi arriba, `RunawayGameError` diu que
 alguna cosa no tanca bé una mà, en lloc d'encallar-se en un bucle infinit.
 
+## Mesurar la força d'un agent (`arena.py`)
+
+Les relacions de força en jocs d'informació imperfecta **no són transitives** (ai/agent-approaches.md
+§6): és perfectament possible que A guanyi B, B guanyi C i C guanyi A. Per això `run_match()` no
+dona un sol percentatge de victòries contra el darrer agent que s'ha entrenat, sinó `MatchStats`
+sobre una tanda de repartiments duplicats: victòries, pèrdues, l'interval de confiança del 95%
+sobre `win_rate`, una diferència d'Elo (ancorada a `dummy = 0`, l'única referència fixa del
+catàleg) i els punts de marge per mà —una senyal contínua i barata, no l'explotabilitat de debò,
+que demana el calculador de millor resposta de la fita 6.
+
+`FROZEN_OPPONENTS` és la piscina d'oponents congelats contra la qual mesurar sempre: mai només
+contra l'últim agent, que és com els cicles passen desapercebuts durant setmanes.
+
+`run_match(..., workers=N)` paral·lelitza amb `ProcessPoolExecutor`: cada repartiment té la seva
+pròpia llavor derivada de `seed`, així que el resultat és reproduïble i **idèntic** en sèrie o en
+paral·lel, amb el nombre de treballadors que sigui.
+
 ## Executar
 
 ```bash
-uv run python -m truc_sim.runner --games 1000
+uv run python -m truc_sim --a dummy --games 2000 --seed 1                    # contra la piscina congelada
+uv run python -m truc_sim --a dummy --b dummy --games 10000 --seed 1 --workers 8 --json out.json
 ```
 
 ## Proves lentes
@@ -53,5 +71,5 @@ uv run pytest -m "not slow"    # el que corre a cada push
 
 ## Estat
 
-`match.py` fet: `play_game`/`play_duplicate` i el `GameResult`. Falta l'eina per mesurar la força
-d'un agent per comparació (`arena.py`, la propera passa). Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).
+`match.py` (`play_game`/`play_duplicate`/`GameResult`) i `arena.py` (`run_match`/`MatchStats`,
+`python -m truc_sim`) fets. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).

@@ -81,8 +81,9 @@ real del joc (§1). Només 1 contra 1 — el 2 contra 2 és una fita a part.
 - [x] `sim`: motor de partides de veritat — jugar N partides entre dos agents, amb llavor, i
       repartiments duplicats (mateix repartiment amb els seients intercanviats) per reduir la
       variància (`match.py`: `play_game`, `play_duplicate`, `GameResult`)
-- [ ] `sim`: eina per executar experiments i mesurar la força d'un agent per comparació (partides
-      entre agents, ancoratge a `RandomAgent`)
+- [x] `sim`: eina per executar experiments i mesurar la força d'un agent per comparació (partides
+      entre agents, ancoratge a `RandomAgent`) — `arena.py`: `run_match`, `MatchStats`,
+      `FROZEN_OPPONENTS`, `python -m truc_sim`
 - [ ] `ai`: taula exacta d'equitat d'envits (§1.3) i taula de doble mort del joc de cartes (§1.2c),
       precalculades
 - [ ] `ai`: recorregut ràpid de l'arbre d'una mà, amb prova de conformitat contra `engine`
