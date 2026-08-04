@@ -7,8 +7,17 @@ una regla del joc (invariant 3 de `CLAUDE.md`).
 
 from random import Random
 
-from truc_engine.actions import AcceptTruc, Action, DeclineTruc, PlayCard, RaiseTruc
-from truc_engine.betting import truc_value
+from truc_engine.actions import (
+    AcceptEnvit,
+    AcceptTruc,
+    Action,
+    DeclineEnvit,
+    DeclineTruc,
+    PlayCard,
+    RaiseEnvit,
+    RaiseTruc,
+)
+from truc_engine.betting import envit_value, truc_value
 from truc_engine.deal import new_game, start_hand
 from truc_engine.errors import IllegalActionError
 from truc_engine.rules import apply_action
@@ -19,6 +28,7 @@ from truc_engine.state import (
     GameState,
     Phase,
     Seat,
+    opponent,
 )
 from truc_referee.messages import EventKind, GameEvent, PlayerView
 from truc_referee.projection import project
@@ -121,7 +131,9 @@ class GameSession:
         events = self._action_events(before, after, seat, action)
 
         if after.phase in (Phase.HAND_OVER, Phase.GAME_OVER):
-            events.append(self._hand_resolved_event(before, after))
+            if after.envit_opener is not None:
+                events.append(self._envit_resolved_event(after))
+            events.append(self._hand_resolved_event(after))
 
         if after.phase is Phase.GAME_OVER:
             events.append(self._game_resolved_event(after))
@@ -143,8 +155,14 @@ class GameSession:
                 return [self._raise_truc_event(seat, action)]
             case AcceptTruc():
                 return [self._accept_truc_event(seat, after)]
-            case DeclineTruc():  # pragma: no branch - `Action` és una unió exhaustiva
+            case DeclineTruc():
                 return [self._decline_truc_event(seat)]
+            case RaiseEnvit():
+                return [self._raise_envit_event(seat, action)]
+            case AcceptEnvit():
+                return [self._accept_envit_event(seat, after)]
+            case DeclineEnvit():  # pragma: no branch - `Action` és una unió exhaustiva
+                return [self._decline_envit_event(seat)]
 
     def _play_card_events(
         self,
@@ -182,7 +200,7 @@ class GameSession:
         return GameEvent(
             kind=EventKind.TRUC_RAISED,
             seat=seat,
-            bet=action.level,
+            truc=action.level,
             message=f"{self.name_of(seat)} {action}.",
         )
 
@@ -191,7 +209,7 @@ class GameSession:
         return GameEvent(
             kind=EventKind.TRUC_ACCEPTED,
             seat=seat,
-            bet=after.truc_level,
+            truc=after.truc_level,
             message=f"{self.name_of(seat)} veu. El truc va a {value} punts.",
         )
 
@@ -199,21 +217,78 @@ class GameSession:
         return GameEvent(
             kind=EventKind.TRUC_DECLINED,
             seat=seat,
-            message=f"{self.name_of(seat)} no veu.",
+            message=f"{self.name_of(seat)} no veu el truc.",
         )
 
-    def _hand_resolved_event(self, before: GameState, after: GameState) -> GameEvent:
+    def _raise_envit_event(self, seat: Seat, action: RaiseEnvit) -> GameEvent:
+        return GameEvent(
+            kind=EventKind.ENVIT_RAISED,
+            seat=seat,
+            envit=action.level,
+            message=f"{self.name_of(seat)} {action}.",
+        )
+
+    def _accept_envit_event(self, seat: Seat, after: GameState) -> GameEvent:
+        value = envit_value(after.envit_level, after.target_score, after.scores)
+        return GameEvent(
+            kind=EventKind.ENVIT_ACCEPTED,
+            seat=seat,
+            envit=after.envit_level,
+            message=f"{self.name_of(seat)} veu. L'envit va a {value} punts.",
+        )
+
+    def _decline_envit_event(self, seat: Seat) -> GameEvent:
+        return GameEvent(
+            kind=EventKind.ENVIT_DECLINED,
+            seat=seat,
+            message=f"{self.name_of(seat)} no veu l'envit.",
+        )
+
+    def _envit_resolved_event(self, after: GameState) -> GameEvent:
+        winner = after.envit_winner
+        points = after.envit_points
+        assert winner is not None  # pragma: no cover - invariant
+        assert points is not None  # pragma: no cover - invariant
+        unit = "punt" if points == 1 else "punts"
+        showdown = after.envit_showdown
+
+        if showdown is None:
+            message = f"{self.name_of(winner)} s'emporta {points} {unit} d'envit: no s'han vist."
+        else:
+            message = f"{self.name_of(showdown.opener)} ensenya {showdown.opener_value} d'envit."
+            if showdown.responder_value is not None:
+                responder = opponent(showdown.opener)
+                message += f" {self.name_of(responder)} el supera amb {showdown.responder_value}."
+            message += f" {self.name_of(winner)} s'emporta {points} {unit}."
+
+        return GameEvent(
+            kind=EventKind.ENVIT_RESOLVED,
+            winner=winner,
+            points=points,
+            showdown=showdown,
+            message=message,
+        )
+
+    def _hand_resolved_event(self, after: GameState) -> GameEvent:
         winner = after.truc_winner
-        assert winner is not None  # pragma: no cover - invariant de HAND_OVER/GAME_OVER
-        points = after.scores[winner] - before.scores[winner]
+        points = after.truc_points
+        assert winner is not None  # pragma: no cover - invariant
+        assert points is not None  # pragma: no cover - invariant
+        if points == 0:
+            message = (
+                f"{self.name_of(winner)} guanya el truc, però la partida ja s'havia "
+                "decidit als envits."
+            )
+        else:
+            message = (
+                f"{self.name_of(winner)} guanya el truc i suma {points} "
+                f"{'punt' if points == 1 else 'punts'} ({after.scores[0]}-{after.scores[1]})."
+            )
         return GameEvent(
             kind=EventKind.HAND_RESOLVED,
             winner=winner,
             points=points,
-            message=(
-                f"{self.name_of(winner)} guanya la mà i suma {points} "
-                f"{'punt' if points == 1 else 'punts'} ({after.scores[0]}-{after.scores[1]})."
-            ),
+            message=message,
         )
 
     def _game_resolved_event(self, after: GameState) -> GameEvent:

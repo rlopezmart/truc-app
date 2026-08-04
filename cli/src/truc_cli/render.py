@@ -8,7 +8,7 @@ Aquest mòdul **no decideix mai què s'ensenya i què no**. Això ja ho ha decid
 `referee/projection.py`: aquí es pinta el que arriba, i prou (invariant 4).
 """
 
-from truc_engine.betting import TRUC_LEVEL_LABEL
+from truc_engine.betting import ENVIT_LEVEL_LABEL, TRUC_LEVEL_LABEL, EnvitLevel
 from truc_engine.cards import Card, Suit
 from truc_engine.state import Phase, Seat
 from truc_referee.messages import GameEvent, PlayerView
@@ -41,7 +41,7 @@ def render_scoreboard(view: PlayerView, names: tuple[str, str]) -> str:
     )
 
 
-def render_bet(view: PlayerView) -> str:
+def render_truc(view: PlayerView) -> str:
     """El valor del truc en joc i, si n'hi ha, l'aposta pendent de resposta.
 
     Qui ha de respondre ho veu com una pregunta; qui l'ha cantada, com una
@@ -55,6 +55,31 @@ def render_bet(view: PlayerView) -> str:
         else:
             line += f" Has cantat {level}: esperant resposta."
     return line
+
+
+def render_envit(view: PlayerView) -> str:
+    """Els teus propis envits i, si s'hi ha envidat, l'estat de l'aposta.
+
+    Els teus envits es calculen sobre les teves cartes repartides: sempre es
+    poden mostrar, encara que ja n'hagis jugat alguna (`your_envit` ve fet des
+    de `projection.py`, aquest mòdul no en calcula res).
+    """
+    card_a, card_b = view.your_envit.cards
+    lines = [
+        f"Els teus envits: {view.your_envit.value} "
+        f"({render_card_long(card_a)} + {render_card_long(card_b)})."
+    ]
+    if view.envit_level is not EnvitLevel.NONE or view.pending_envit is not None:
+        unit = "punt" if view.envit_value == 1 else "punts"
+        line = f"Els envits van a {view.envit_value} {unit}."
+        if view.pending_envit is not None:
+            level = ENVIT_LEVEL_LABEL[view.pending_envit]
+            if view.to_act == view.seat:
+                line += f" T'han cantat {level}: {view.pending_envit_value} punts si el veus."
+            else:
+                line += f" Has cantat {level}: esperant resposta."
+        lines.append(line)
+    return "\n".join(lines)
 
 
 def render_tricks(view: PlayerView, names: tuple[str, str]) -> str:
@@ -109,7 +134,8 @@ def render_view(view: PlayerView, names: tuple[str, str]) -> str:
         f" TRUC BALEAR - {you}".ljust(_WIDTH),
         rule,
         render_scoreboard(view, names),
-        render_bet(view),
+        render_truc(view),
+        render_envit(view),
         "",
         render_tricks(view, names),
         "",

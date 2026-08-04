@@ -26,8 +26,12 @@ _MAX_HANDS = 2000
 """Fre de seguretat: si una partida a 12 punts passa d'aquí, no acaba mai."""
 
 
-def _check_invariants(state: GameState) -> None:
-    """El que ha de ser cert de qualsevol estat que el motor produeixi."""
+def _check_invariants(state: GameState, previous: GameState | None) -> None:
+    """El que ha de ser cert de qualsevol estat que el motor produeixi.
+
+    `previous` és l'estat immediatament anterior de la mateixa mà, o `None`
+    si no n'hi ha (primer pas, o s'acaba de repartir una mà nova).
+    """
     assert set(state.holdings[0]) & set(state.holdings[1]) == set()
     assert len(state.current_trick) < NUM_SEATS
     assert len(state.tricks) <= TRICKS_PER_HAND
@@ -45,15 +49,32 @@ def _check_invariants(state: GameState) -> None:
         on_table += sum(1 for played in state.current_trick if played.seat == seat)
         assert len(state.holdings[seat]) + on_table == CARDS_PER_HAND
 
-    # Hi ha una aposta pendent de resposta si i només si s'ha obert una ronda,
-    # i totes dues coses només poden passar a `Phase.TRUC_BETTING`.
-    assert (state.phase is Phase.TRUC_BETTING) == (state.pending_truc is not None)
-    assert (state.phase is Phase.TRUC_BETTING) == (state.truc_opener is not None)
+    # `pending_truc` i `truc_opener` van sempre junts, tinguem la fase que
+    # tinguem: durant l'excepció d'envidar abans de respondre un truc
+    # pendent, aquest queda a l'espera amb `Phase.ENVIT_BETTING` en curs.
+    assert (state.pending_truc is not None) == (state.truc_opener is not None)
+    if state.phase is Phase.TRUC_BETTING:
+        assert state.pending_truc is not None
+
+    # La fase i la pujada d'envit pendent van sempre juntes.
+    assert (state.phase is Phase.ENVIT_BETTING) == (state.pending_envit is not None)
+    if state.pending_envit is not None:
+        assert state.envit_opener is not None
 
     # Bloqueig d'alternança: si qui té el torn ha pujat l'últim, pujar no és
     # una opció legal fins que l'altre ho faci.
     if state.phase is Phase.PLAYING and state.last_truc_raiser == state.to_act:
         assert not any(isinstance(action, RaiseTruc) for action in legal_actions(state))
+
+    # Els punts d'envits només s'atorguen en tancar la mà, mai abans.
+    if state.envit_points is not None:
+        assert state.phase in (Phase.HAND_OVER, Phase.GAME_OVER)
+
+    # Un cop obert dins d'una mà, `envit_opener` no canvia mai: la ronda
+    # d'envits és definitiva (game-rules.md: «cap jugador torna a tenir
+    # paraula»).
+    if previous is not None and previous.envit_opener is not None:
+        assert state.envit_opener == previous.envit_opener
 
 
 def _play_random_game(rng: Random, target_score: int) -> GameState:
@@ -68,8 +89,9 @@ def _play_random_game(rng: Random, target_score: int) -> GameState:
 
         actions = legal_actions(state)
         assert actions, "hi ha una fase PLAYING sense cap acció legal"
+        previous = state
         state = apply_action(state, rng.choice(actions))
-        _check_invariants(state)
+        _check_invariants(state, previous)
     return state
 
 

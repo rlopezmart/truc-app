@@ -30,6 +30,7 @@ def _state() -> GameState:
         leader=0,
         to_act=0,
         holdings=((_AS_ESPASES,), (_TRES_COPES,)),
+        dealt=((_AS_ESPASES,), (_TRES_COPES,)),
         current_trick=(),
         tricks=(),
         phase=Phase.PLAYING,

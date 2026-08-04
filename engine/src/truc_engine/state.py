@@ -12,7 +12,7 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict
 
-from truc_engine.betting import TrucLevel
+from truc_engine.betting import EnvitLevel, TrucLevel
 from truc_engine.cards import Card
 
 type Seat = int
@@ -45,6 +45,13 @@ class Phase(StrEnum):
     TRUC_BETTING = "truc_betting"
     """Algú ha pujat el truc i l'altre ha de respondre: veure, no veure o pujar."""
 
+    ENVIT_BETTING = "envit_betting"
+    """Algú ha envidat i l'altre ha de respondre: veure, no veure o pujar.
+
+    Es pot arribar aquí des de `PLAYING` o des de `TRUC_BETTING` (l'excepció
+    d'envidar abans de respondre al primer *Truc* de la mà): vegeu
+    `_envit_window_open()` a `rules.py`."""
+
     HAND_OVER = "hand_over"
     """La mà s'ha resolt i s'han sumat els punts. Cal repartir-ne una altra."""
 
@@ -52,9 +59,10 @@ class Phase(StrEnum):
     """Algú ha arribat a la puntuació objectiu. La partida s'ha acabat."""
 
 
-ACTIVE_PHASES: Final[frozenset[Phase]] = frozenset({Phase.PLAYING, Phase.TRUC_BETTING})
-"""Fases amb accions legals. `PLAYING` i `TRUC_BETTING` són l'única diferència: qui
-té el torn juga carta o puja, o respon a una pujada."""
+ACTIVE_PHASES: Final[frozenset[Phase]] = frozenset(
+    {Phase.PLAYING, Phase.TRUC_BETTING, Phase.ENVIT_BETTING}
+)
+"""Fases amb accions legals: qui té el torn juga carta o puja, o respon a una pujada."""
 
 
 class PlayedCard(BaseModel):
@@ -76,6 +84,30 @@ class Trick(BaseModel):
 
     winner: Seat | None
     """Qui ha guanyat la bassa, o `None` si ha acabat en empat."""
+
+
+class EnvitShowdown(BaseModel):
+    """Qui ha mostrat què al recompte dels envits, i qui ha guanyat.
+
+    Només existeix quan la ronda d'envits s'ha **acceptat**: si es rebutja no
+    hi ha recompte, ningú ensenya res (vegeu «El tancament de la mà» a
+    docs/game-rules.md). L'obridor sempre mostra la seva millor parella; el
+    rival només mostra si guanya, i mostra la parella de valor mínim que li
+    basta, no la seva millor.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    opener: Seat
+    opener_pair: tuple[Card, Card]
+    opener_value: int
+
+    responder_pair: tuple[Card, Card] | None
+    """`None` si l'obridor guanya: el rival no ensenya res quan perd."""
+
+    responder_value: int | None
+
+    winner: Seat
 
 
 class GameState(BaseModel):
@@ -113,6 +145,12 @@ class GameState(BaseModel):
     holdings: tuple[tuple[Card, ...], tuple[Card, ...]]
     """Les cartes que li queden a cada seient. **Informació oculta.**"""
 
+    dealt: tuple[tuple[Card, ...], tuple[Card, ...]]
+    """Les 3 cartes que ha rebut cada seient en repartir aquesta mà. **Informació
+    oculta.** A diferència de `holdings`, no minva en jugar cartes: calen senceres
+    per calcular els envits fins i tot quan ja s'ha jugat alguna, i per al recompte
+    final quan `holdings` ja és buit."""
+
     current_trick: tuple[PlayedCard, ...]
     """Cartes de la bassa en curs, en ordre de joc. Buida si encara no n'hi ha cap."""
 
@@ -143,3 +181,38 @@ class GameState(BaseModel):
     """Qui ha pujat el truc l'últim, a tota la mà (no només a la ronda en curs).
 
     No pot tornar a pujar fins que l'altre ho faci."""
+
+    truc_points: int | None = None
+    """Els punts de truc realment atorgats al tancar la mà. `None` mentre es
+    juga. `0` si els envits ja han fet guanyar la partida abans d'arribar-hi."""
+
+    envit_level: EnvitLevel = EnvitLevel.NONE
+    """El graó dels envits que es pagaria ara mateix si es rebutgés la pujada
+    pendent (o l'acceptat, un cop resolta la ronda). Es actualitza a cada
+    pujada, no només en acceptar: vegeu `_raise_envit()` a `rules.py`."""
+
+    pending_envit: EnvitLevel | None = None
+    """El graó d'envit proposat i encara sense resposta. Només ple a
+    `Phase.ENVIT_BETTING`."""
+
+    envit_opener: Seat | None = None
+    """Qui ha obert la ronda d'envits d'aquesta mà. **Persisteix tota la mà**, fins
+    i tot un cop acceptada la ronda: és qui recupera el torn en acceptar o rebutjar,
+    qui mostra primer al recompte, i el senyal que la ronda ja s'ha jugat i és
+    definitiva (game-rules.md: «cap jugador torna a tenir paraula»)."""
+
+    envit_declined_by: Seat | None = None
+    """Qui ha rebutjat l'envit, o `None` si no s'ha rebutjat cap. A diferència del
+    truc, rebutjar un envit no acaba la mà: els punts es paguen al tancament."""
+
+    envit_winner: Seat | None = None
+    """Qui s'emporta els punts dels envits d'aquesta mà. `None` si no s'hi ha
+    envidat, o mentre encara s'està jugant."""
+
+    envit_points: int | None = None
+    """Els punts d'envits realment atorgats al tancar la mà. `None` mentre es
+    juga o si no s'hi ha envidat."""
+
+    envit_showdown: EnvitShowdown | None = None
+    """Què s'ha ensenyat al recompte dels envits. `None` si no s'hi ha envidat,
+    si l'envit s'ha rebutjat (no hi ha recompte), o mentre es juga."""

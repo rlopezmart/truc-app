@@ -95,14 +95,14 @@ def pair_value(a: Card, b: Card) -> int:
     return max(ENVIT_VALUE[a], ENVIT_VALUE[b])
 
 
-def _pairs(cards: tuple[Card, Card, Card]) -> tuple[EnvitPair, ...]:
+def _pairs(cards: tuple[Card, ...]) -> tuple[EnvitPair, ...]:
     return tuple(
         EnvitPair(cards=(cards[i], cards[j]), value=pair_value(cards[i], cards[j]))
         for i, j in PAIR_INDEXES
     )
 
 
-def best_envit(cards: tuple[Card, Card, Card]) -> EnvitPair:
+def best_envit(cards: tuple[Card, ...]) -> EnvitPair:
     """La parella de valor màxim entre les tres possibles d'una mà.
 
     És la puntuació d'envits intrínseca del jugador per aquesta mà. Un empat
@@ -111,9 +111,7 @@ def best_envit(cards: tuple[Card, Card, Card]) -> EnvitPair:
     return max(_pairs(cards), key=lambda pair: pair.value)
 
 
-def minimal_winning_pair(
-    cards: tuple[Card, Card, Card], *, beat: int, allow_tie: bool
-) -> EnvitPair:
+def minimal_winning_pair(cards: tuple[Card, ...], *, beat: int, allow_tie: bool) -> EnvitPair:
     """La parella de valor més baix que encara guanya `beat`.
 
     Al recompte, qui respon no ha d'ensenyar la seva millor parella: n'hi ha

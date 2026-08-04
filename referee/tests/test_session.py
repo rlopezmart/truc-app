@@ -4,8 +4,16 @@ from random import Random
 
 import pytest
 
-from truc_engine.actions import AcceptTruc, DeclineTruc, PlayCard, RaiseTruc
-from truc_engine.betting import TrucLevel
+from truc_engine.actions import (
+    AcceptEnvit,
+    AcceptTruc,
+    DeclineEnvit,
+    DeclineTruc,
+    PlayCard,
+    RaiseEnvit,
+    RaiseTruc,
+)
+from truc_engine.betting import EnvitLevel, TrucLevel
 from truc_engine.errors import IllegalActionError
 from truc_engine.state import NUM_SEATS, Phase, opponent
 from truc_referee.messages import EventKind, GameEvent
@@ -167,7 +175,7 @@ def test_raising_reports_a_bet_raised_event() -> None:
     events = session.submit(seat, RaiseTruc(level=TrucLevel.TRUC))
     assert [event.kind for event in events] == [EventKind.TRUC_RAISED]
     assert events[0].seat == seat
-    assert events[0].bet is TrucLevel.TRUC
+    assert events[0].truc is TrucLevel.TRUC
     assert events[0].message.endswith("canta truc.")
 
 
@@ -177,7 +185,7 @@ def test_accepting_reports_a_bet_accepted_event_with_its_value() -> None:
     session.submit(seat, RaiseTruc(level=TrucLevel.TRUC))
     events = session.submit(opponent(seat), AcceptTruc())
     assert [event.kind for event in events] == [EventKind.TRUC_ACCEPTED]
-    assert events[0].bet is TrucLevel.TRUC
+    assert events[0].truc is TrucLevel.TRUC
     assert "3 punts" in events[0].message
     assert session.state.truc_level is TrucLevel.TRUC
 
@@ -225,3 +233,77 @@ def test_hand_resolved_reports_the_actual_points_won_with_a_bet_in_play() -> Non
     assert resolved.points == 3
     assert "suma 3 punts" in resolved.message
     assert sum(session.state.scores) == 3
+
+
+# --------------------------------------------------------------------------
+# Envits
+# --------------------------------------------------------------------------
+
+
+def test_raising_an_envit_reports_an_envit_raised_event() -> None:
+    session = _session()
+    seat = session.state.to_act
+    events = session.submit(seat, RaiseEnvit(level=EnvitLevel.ENVIT))
+    assert [event.kind for event in events] == [EventKind.ENVIT_RAISED]
+    assert events[0].seat == seat
+    assert events[0].envit is EnvitLevel.ENVIT
+    assert events[0].message.endswith("canta envit.")
+
+
+def test_accepting_an_envit_reports_an_envit_accepted_event_with_its_value() -> None:
+    session = _session()
+    seat = session.state.to_act
+    session.submit(seat, RaiseEnvit(level=EnvitLevel.ENVIT))
+    events = session.submit(opponent(seat), AcceptEnvit())
+    assert [event.kind for event in events] == [EventKind.ENVIT_ACCEPTED]
+    assert events[0].envit is EnvitLevel.ENVIT
+    assert "2 punts" in events[0].message
+    assert session.state.envit_level is EnvitLevel.ENVIT
+
+
+def test_declining_an_envit_reports_declined_and_does_not_end_the_hand() -> None:
+    session = _session()
+    seat = session.state.to_act
+    session.submit(seat, RaiseEnvit(level=EnvitLevel.ENVIT))
+    events = session.submit(opponent(seat), DeclineEnvit())
+    assert [event.kind for event in events] == [EventKind.ENVIT_DECLINED]
+    assert session.state.phase is Phase.PLAYING
+    assert session.state.envit_declined_by == opponent(seat)
+
+
+def test_an_accepted_envit_is_resolved_before_the_hand_when_it_closes() -> None:
+    session = _session()
+    seat = session.state.to_act
+    session.submit(seat, RaiseEnvit(level=EnvitLevel.ENVIT))
+    session.submit(opponent(seat), AcceptEnvit())
+
+    events: tuple[GameEvent, ...] = ()
+    while not any(event.kind is EventKind.HAND_RESOLVED for event in events):
+        card = session.state.holdings[session.state.to_act][0]
+        events = session.submit(session.state.to_act, PlayCard(card=card))
+
+    kinds = [event.kind for event in events]
+    assert kinds.index(EventKind.ENVIT_RESOLVED) < kinds.index(EventKind.HAND_RESOLVED)
+
+    resolved = next(event for event in events if event.kind is EventKind.ENVIT_RESOLVED)
+    assert resolved.points == 2
+    assert resolved.winner is not None
+    assert resolved.showdown is not None
+    assert resolved.showdown.opener_value >= 0
+
+
+def test_a_declined_envit_is_paid_when_the_hand_eventually_closes() -> None:
+    session = _session()
+    seat = session.state.to_act
+    session.submit(seat, RaiseEnvit(level=EnvitLevel.ENVIT))
+    session.submit(opponent(seat), DeclineEnvit())
+
+    events: tuple[GameEvent, ...] = ()
+    while not any(event.kind is EventKind.HAND_RESOLVED for event in events):
+        card = session.state.holdings[session.state.to_act][0]
+        events = session.submit(session.state.to_act, PlayCard(card=card))
+
+    resolved = next(event for event in events if event.kind is EventKind.ENVIT_RESOLVED)
+    assert resolved.winner == seat
+    assert resolved.points == 1  # primera proposta rebutjada: envit un punt
+    assert resolved.showdown is None  # rebutjada: ningú ensenya res

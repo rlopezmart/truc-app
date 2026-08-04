@@ -10,14 +10,25 @@ from collections.abc import Sequence
 import pytest
 
 from truc_cli import main as cli_main
-from truc_engine.actions import AcceptTruc, Action, DeclineTruc, PlayCard, RaiseTruc
-from truc_engine.betting import TrucLevel
+from truc_engine.actions import (
+    AcceptEnvit,
+    AcceptTruc,
+    Action,
+    DeclineEnvit,
+    DeclineTruc,
+    PlayCard,
+    RaiseEnvit,
+    RaiseTruc,
+)
+from truc_engine.betting import EnvitLevel, TrucLevel
 from truc_engine.cards import Card, Rank, Suit
+from truc_engine.envit import EnvitPair
 from truc_engine.state import Phase
 from truc_referee.messages import PlayerView
 
 _ONZE_BASTOS = Card(rank=Rank.ONZE, suit=Suit.BASTOS)
 _TRES_COPES = Card(rank=Rank.TRES, suit=Suit.COPES)
+_DEFAULT_ENVIT = EnvitPair(cards=(_ONZE_BASTOS, _TRES_COPES), value=8)
 
 
 def _view(
@@ -25,6 +36,7 @@ def _view(
     legal_actions: tuple[Action, ...],
     phase: Phase = Phase.PLAYING,
     pending_truc: TrucLevel | None = None,
+    pending_envit: EnvitLevel | None = None,
 ) -> PlayerView:
     return PlayerView(
         game_id="taula",
@@ -44,9 +56,19 @@ def _view(
         pending_truc=pending_truc,
         truc_value=1,
         pending_truc_value=None if pending_truc is None else 3,
+        envit_level=EnvitLevel.NONE,
+        pending_envit=pending_envit,
+        envit_value=0,
+        pending_envit_value=None if pending_envit is None else 4,
+        envit_opener=None,
+        your_envit=_DEFAULT_ENVIT,
         your_turn=True,
         legal_actions=legal_actions,
         truc_winner=None,
+        truc_points=None,
+        envit_winner=None,
+        envit_points=None,
+        envit_showdown=None,
         game_winner=None,
     )
 
@@ -106,3 +128,42 @@ def test_the_answer_is_case_insensitive(monkeypatch: pytest.MonkeyPatch) -> None
     legal = (PlayCard(card=_ONZE_BASTOS), RaiseTruc(level=TrucLevel.TRUC))
     action = _choose(monkeypatch, ["T"], _view(legal_actions=legal))
     assert action == RaiseTruc(level=TrucLevel.TRUC)
+
+
+# --------------------------------------------------------------------------
+# Envits: una lletra pròpia per graó, perquè poden sortir-ne diverses alhora.
+# --------------------------------------------------------------------------
+
+
+def test_each_envit_rung_has_its_own_letter(monkeypatch: pytest.MonkeyPatch) -> None:
+    legal = (
+        PlayCard(card=_ONZE_BASTOS),
+        RaiseEnvit(level=EnvitLevel.ENVIT),
+        RaiseEnvit(level=EnvitLevel.JO_ENVIT),
+        RaiseEnvit(level=EnvitLevel.DOS_MES),
+        RaiseEnvit(level=EnvitLevel.LA_FALTA),
+    )
+    view = _view(legal_actions=legal)
+    assert _choose(monkeypatch, ["e"], view) == RaiseEnvit(level=EnvitLevel.ENVIT)
+    assert _choose(monkeypatch, ["j"], view) == RaiseEnvit(level=EnvitLevel.JO_ENVIT)
+    assert _choose(monkeypatch, ["d"], view) == RaiseEnvit(level=EnvitLevel.DOS_MES)
+    assert _choose(monkeypatch, ["f"], view) == RaiseEnvit(level=EnvitLevel.LA_FALTA)
+
+
+def test_v_and_n_accept_or_decline_an_envit(monkeypatch: pytest.MonkeyPatch) -> None:
+    legal = (AcceptEnvit(), DeclineEnvit())
+    view = _view(legal_actions=legal, phase=Phase.ENVIT_BETTING, pending_envit=EnvitLevel.ENVIT)
+    assert _choose(monkeypatch, ["v"], view) == AcceptEnvit()
+    assert _choose(monkeypatch, ["n"], view) == DeclineEnvit()
+
+
+def test_envidar_is_available_alongside_playing_a_card(monkeypatch: pytest.MonkeyPatch) -> None:
+    """L'excepció i el primer torn normal tenen en comú que envidar convivia
+    amb altres opcions: aquí amb jugar carta."""
+    legal = (
+        PlayCard(card=_ONZE_BASTOS),
+        PlayCard(card=_TRES_COPES),
+        RaiseEnvit(level=EnvitLevel.ENVIT),
+    )
+    action = _choose(monkeypatch, ["e"], _view(legal_actions=legal))
+    assert action == RaiseEnvit(level=EnvitLevel.ENVIT)

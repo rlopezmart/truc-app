@@ -9,8 +9,29 @@ cartes.
 import pytest
 from engine.tests.conftest import card, make_state, seeded
 
-from truc_engine.actions import AcceptTruc, Action, DeclineTruc, PlayCard, RaiseTruc
-from truc_engine.betting import TRUC_LADDER, TRUC_POINTS, TrucLevel, next_truc, truc_value
+from truc_engine.actions import (
+    AcceptEnvit,
+    AcceptTruc,
+    Action,
+    DeclineEnvit,
+    DeclineTruc,
+    PlayCard,
+    RaiseEnvit,
+    RaiseTruc,
+)
+from truc_engine.betting import (
+    ENVIT_LADDER,
+    ENVIT_POINTS,
+    TRUC_LADDER,
+    TRUC_POINTS,
+    EnvitLevel,
+    TrucLevel,
+    declined_envit_level,
+    envit_raises,
+    envit_value,
+    next_truc,
+    truc_value,
+)
 from truc_engine.cards import Rank, Suit
 from truc_engine.deal import new_game, start_hand
 from truc_engine.errors import IllegalActionError
@@ -46,6 +67,78 @@ def test_raise_truc_describes_itself_by_level() -> None:
 def test_accept_and_decline_truc_describe_themselves() -> None:
     assert str(AcceptTruc()) == "veu el truc"
     assert str(DeclineTruc()) == "no veu el truc"
+
+
+def test_raise_envit_describes_itself_by_level() -> None:
+    assert str(RaiseEnvit(level=EnvitLevel.ENVIT)) == "canta envit"
+    assert str(RaiseEnvit(level=EnvitLevel.JO_ENVIT)) == "canta jo envit"
+    assert str(RaiseEnvit(level=EnvitLevel.DOS_MES)) == "canta dos mes"
+    assert str(RaiseEnvit(level=EnvitLevel.LA_FALTA)) == "canta envit la falta"
+
+
+def test_accept_and_decline_envit_describe_themselves() -> None:
+    assert str(AcceptEnvit()) == "veu l'envit"
+    assert str(DeclineEnvit()) == "no veu l'envit"
+
+
+# --------------------------------------------------------------------------
+# L'escala dels envits.
+# --------------------------------------------------------------------------
+
+
+def test_the_envit_ladder_matches_the_table_in_the_rules() -> None:
+    assert ENVIT_LADDER == (
+        EnvitLevel.NONE,
+        EnvitLevel.UN_PUNT,
+        EnvitLevel.ENVIT,
+        EnvitLevel.JO_ENVIT,
+        EnvitLevel.DOS_MES,
+        EnvitLevel.LA_FALTA,
+    )
+    assert ENVIT_POINTS[EnvitLevel.NONE] == 0
+    assert ENVIT_POINTS[EnvitLevel.UN_PUNT] == 1
+    assert ENVIT_POINTS[EnvitLevel.ENVIT] == 2
+    assert ENVIT_POINTS[EnvitLevel.JO_ENVIT] == 4
+    assert ENVIT_POINTS[EnvitLevel.DOS_MES] == 6
+
+
+def test_envit_raises_never_offers_the_fictional_un_punt_rung() -> None:
+    for level in (EnvitLevel.NONE, EnvitLevel.UN_PUNT, EnvitLevel.ENVIT, EnvitLevel.JO_ENVIT):
+        assert EnvitLevel.UN_PUNT not in envit_raises(level)
+
+
+def test_envit_raises_offers_every_rung_above_including_non_gradual_ones() -> None:
+    """A diferència del truc, es pot saltar directament a qualsevol graó superior."""
+    assert envit_raises(EnvitLevel.NONE) == (
+        EnvitLevel.ENVIT,
+        EnvitLevel.JO_ENVIT,
+        EnvitLevel.DOS_MES,
+        EnvitLevel.LA_FALTA,
+    )
+    assert envit_raises(EnvitLevel.ENVIT) == (
+        EnvitLevel.JO_ENVIT,
+        EnvitLevel.DOS_MES,
+        EnvitLevel.LA_FALTA,
+    )
+    assert envit_raises(EnvitLevel.LA_FALTA) == ()
+
+
+def test_la_falta_is_worth_the_difference_to_the_target_score() -> None:
+    assert envit_value(EnvitLevel.LA_FALTA, target_score=24, scores=(12, 5)) == 12
+    assert envit_value(EnvitLevel.LA_FALTA, target_score=24, scores=(5, 12)) == 12
+
+
+def test_la_falta_can_be_worth_less_than_dos_mes_near_the_end_of_the_game() -> None:
+    """El graó més alt per posició no ho és necessàriament per valor."""
+    value = envit_value(EnvitLevel.LA_FALTA, target_score=24, scores=(22, 20))
+    assert value == 2
+    assert value < ENVIT_POINTS[EnvitLevel.DOS_MES]
+
+
+def test_declined_envit_level_is_un_punt_only_for_the_first_proposal() -> None:
+    assert declined_envit_level(EnvitLevel.NONE) is EnvitLevel.UN_PUNT
+    assert declined_envit_level(EnvitLevel.ENVIT) is EnvitLevel.ENVIT
+    assert declined_envit_level(EnvitLevel.DOS_MES) is EnvitLevel.DOS_MES
 
 
 # --------------------------------------------------------------------------
@@ -112,6 +205,8 @@ def test_truc_value_of_the_fixed_rungs_ignores_the_target_score(
 
 
 def test_a_pending_truc_offers_accept_decline_and_the_next_rung() -> None:
+    # `envit_opener` ja assignat perquè la finestra d'envits (test_rules.py)
+    # no s'interfereixi amb aquesta prova, centrada només en l'escala del truc.
     state = make_state(
         holdings=((_ONZE_BASTOS,), (_DEU_OROS,)),
         phase=Phase.TRUC_BETTING,
@@ -119,6 +214,7 @@ def test_a_pending_truc_offers_accept_decline_and_the_next_rung() -> None:
         truc_opener=0,
         last_truc_raiser=0,
         to_act=1,
+        envit_opener=1,
     )
     assert set(legal_actions(state)) == {
         AcceptTruc(),

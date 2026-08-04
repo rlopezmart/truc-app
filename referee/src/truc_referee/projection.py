@@ -9,7 +9,8 @@ La censura és una frontera de seguretat, no una decisió de presentació: un
 agent d'IA rep exactament aquesta mateixa projecció que un humà.
 """
 
-from truc_engine.betting import truc_value
+from truc_engine.betting import envit_value, truc_value
+from truc_engine.envit import best_envit
 from truc_engine.rules import legal_actions
 from truc_engine.state import ACTIVE_PHASES, GameState, Seat, opponent
 from truc_referee.messages import PlayerView
@@ -20,8 +21,9 @@ def project(state: GameState, seat: Seat, *, game_id: str) -> PlayerView:
 
     Del contrari només se'n diu **quantes** cartes li queden. Les basses ja
     resoltes i les cartes de la bassa en curs són públiques: ja s'han vist
-    damunt la taula. El nivell de l'aposta també és públic: s'ha cantat en
-    veu alta.
+    damunt la taula. El nivell de les apostes també és públic: s'han cantat en
+    veu alta. `your_envit` es calcula sobre `state.dealt[seat]`, mai sobre les
+    cartes repartides a l'oponent.
     """
     your_turn = state.phase in ACTIVE_PHASES and state.to_act == seat
     return PlayerView(
@@ -46,8 +48,22 @@ def project(state: GameState, seat: Seat, *, game_id: str) -> PlayerView:
             if state.pending_truc is not None
             else None
         ),
+        envit_level=state.envit_level,
+        pending_envit=state.pending_envit,
+        envit_value=envit_value(state.envit_level, state.target_score, state.scores),
+        pending_envit_value=(
+            envit_value(state.pending_envit, state.target_score, state.scores)
+            if state.pending_envit is not None
+            else None
+        ),
+        envit_opener=state.envit_opener,
+        your_envit=best_envit(state.dealt[seat]),
         your_turn=your_turn,
         legal_actions=legal_actions(state) if your_turn else (),
         truc_winner=state.truc_winner,
+        truc_points=state.truc_points,
+        envit_winner=state.envit_winner,
+        envit_points=state.envit_points,
+        envit_showdown=state.envit_showdown,
         game_winner=state.game_winner,
     )

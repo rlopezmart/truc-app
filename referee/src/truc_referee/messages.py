@@ -14,9 +14,10 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from truc_engine.actions import Action
-from truc_engine.betting import TrucLevel
+from truc_engine.betting import EnvitLevel, TrucLevel
 from truc_engine.cards import Card
-from truc_engine.state import GameState, Phase, PlayedCard, Seat, Trick
+from truc_engine.envit import EnvitPair
+from truc_engine.state import EnvitShowdown, GameState, Phase, PlayedCard, Seat, Trick
 
 
 class _Message(BaseModel):
@@ -107,11 +108,42 @@ class PlayerView(_Message):
     pending_truc_value: int | None
     """Els punts que passaria a valer si s'accepta `pending_truc`. `None` si no n'hi ha cap."""
 
+    envit_level: EnvitLevel
+    """El graó dels envits que es pagaria ara mateix. Públic un cop hi ha hagut
+    una ronda: s'ha cantat en veu alta."""
+
+    pending_envit: EnvitLevel | None
+    """El graó d'envit proposat i encara sense resposta. `None` fora de
+    `Phase.ENVIT_BETTING`."""
+
+    envit_value: int
+    """Els punts que val ara mateix l'envit de la mà, segons `envit_level`."""
+
+    pending_envit_value: int | None
+    """Els punts que passaria a valer si s'accepta `pending_envit`. `None` si no n'hi ha cap."""
+
+    envit_opener: Seat | None
+    """Qui ha obert la ronda d'envits d'aquesta mà. `None` si encara no s'hi ha envidat."""
+
+    your_envit: EnvitPair
+    """La teva millor parella d'envit, calculada sobre les teves pròpies cartes
+    repartides. Mai les de l'oponent."""
+
     your_turn: bool
     legal_actions: tuple[Action, ...]
     """Buida si no és el torn de qui rep el missatge."""
 
     truc_winner: Seat | None
+    truc_points: int | None
+    """Els punts de truc realment atorgats en tancar l'última mà. `None` mentre es
+    juga, o `0` si els envits ja havien decidit la mà."""
+
+    envit_winner: Seat | None
+    envit_points: int | None
+    envit_showdown: EnvitShowdown | None
+    """Qui ha mostrat què al recompte dels envits de l'última mà. `None` si no
+    s'hi ha envidat, o si l'envit s'ha rebutjat."""
+
     game_winner: Seat | None
 
 
@@ -126,6 +158,11 @@ class EventKind(StrEnum):
     TRUC_RAISED = "truc_raised"
     TRUC_ACCEPTED = "truc_accepted"
     TRUC_DECLINED = "truc_declined"
+    ENVIT_RAISED = "envit_raised"
+    ENVIT_ACCEPTED = "envit_accepted"
+    ENVIT_DECLINED = "envit_declined"
+    ENVIT_RESOLVED = "envit_resolved"
+    """El recompte dels envits d'una mà, amb el `showdown` si n'hi ha hagut."""
 
 
 class GameEvent(_Message):
@@ -140,11 +177,18 @@ class GameEvent(_Message):
     seat: Seat | None = None
     card: Card | None = None
     winner: Seat | None = None
-    bet: TrucLevel | None = None
+    truc: TrucLevel | None = None
     """El graó cantat o acceptat a `TRUC_RAISED`/`TRUC_ACCEPTED`. `None` si no ve al cas."""
 
+    envit: EnvitLevel | None = None
+    """El graó cantat o acceptat a `ENVIT_RAISED`/`ENVIT_ACCEPTED`. `None` si no ve al cas."""
+
+    showdown: EnvitShowdown | None = None
+    """El recompte dels envits, a `ENVIT_RESOLVED`. `None` si l'envit s'ha rebutjat:
+    llavors ningú ensenya res."""
+
     points: int | None = None
-    """Punts sumats a `HAND_RESOLVED`/`GAME_RESOLVED` o pagats a `TRUC_DECLINED`."""
+    """Punts sumats a `HAND_RESOLVED`/`GAME_RESOLVED`/`ENVIT_RESOLVED`."""
 
     message: str
 

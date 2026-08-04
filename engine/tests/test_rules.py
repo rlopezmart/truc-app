@@ -7,8 +7,16 @@ de les regles sense dependre de cap llavor.
 import pytest
 from engine.tests.conftest import card, make_state
 
-from truc_engine.actions import PlayCard, RaiseTruc
-from truc_engine.betting import TrucLevel
+from truc_engine.actions import (
+    AcceptEnvit,
+    AcceptTruc,
+    DeclineEnvit,
+    DeclineTruc,
+    PlayCard,
+    RaiseEnvit,
+    RaiseTruc,
+)
+from truc_engine.betting import EnvitLevel, TrucLevel
 from truc_engine.cards import Card, Rank, Suit
 from truc_engine.errors import IllegalActionError
 from truc_engine.rules import apply_action, legal_actions
@@ -41,11 +49,14 @@ def _play(state: GameState, *cards: Card) -> GameState:
 
 
 def test_every_card_in_hand_is_playable() -> None:
-    state = make_state(
-        holdings=((_ONZE_BASTOS, _TRES_OROS, _QUATRE_OROS), (_DEU_OROS,)),
-    )
     # A banda de les cartes, sempre es pot cantar truc si ningú ho ha fet
     # encara: vegeu test_betting.py per a les proves de l'escala en si.
+    # `envit_opener` tanca la finestra d'envits (test_rules.py més avall) perquè
+    # no s'hi interfereixi.
+    state = make_state(
+        holdings=((_ONZE_BASTOS, _TRES_OROS, _QUATRE_OROS), (_DEU_OROS,)),
+        envit_opener=0,
+    )
     assert set(legal_actions(state)) == {
         PlayCard(card=_ONZE_BASTOS),
         PlayCard(card=_TRES_OROS),
@@ -65,7 +76,7 @@ def test_there_is_no_obligation_to_follow_suit() -> None:
 
 
 def test_only_the_seat_to_act_has_legal_actions() -> None:
-    state = make_state(holdings=((_ONZE_BASTOS,), (_DEU_OROS,)), hand_leader=1)
+    state = make_state(holdings=((_ONZE_BASTOS,), (_DEU_OROS,)), hand_leader=1, envit_opener=1)
     assert legal_actions(state) == (
         PlayCard(card=_DEU_OROS),
         RaiseTruc(level=TrucLevel.TRUC),
@@ -231,3 +242,206 @@ def test_a_hand_that_does_not_reach_the_target_only_ends_the_hand() -> None:
     after = _play(state, _ONZE_BASTOS, _QUATRE_OROS, _DEU_OROS, _QUATRE_COPES)
     assert after.phase is Phase.HAND_OVER
     assert after.game_winner is None
+
+
+# --------------------------------------------------------------------------
+# La finestra d'envits.
+# --------------------------------------------------------------------------
+
+# Una mà completa i coneguda: seient 0 guanya el truc a la segona bassa
+# (mateixa seqüència que `test_a_hand_stops_as_soon_as_it_is_decided`).
+# Els envits d'aquestes mateixes cartes: seient 0 en fa 35 (onze de bastos +
+# deu d'oros, totes dues manilles), seient 1 en fa 29 (quatre de copes + cinc
+# de copes, lliguen de pal).
+_HOLDINGS_0 = (_ONZE_BASTOS, _DEU_OROS, _CINC_OROS)
+_HOLDINGS_1 = (_QUATRE_OROS, _QUATRE_COPES, _CINC_COPES)
+
+
+def _decided_hand(
+    *,
+    to_act: int | None = None,
+    scores: tuple[int, int] = (0, 0),
+    target_score: int = 24,
+    phase: Phase = Phase.PLAYING,
+    pending_truc: TrucLevel | None = None,
+    truc_opener: int | None = None,
+    envit_opener: int | None = None,
+    envit_level: EnvitLevel = EnvitLevel.NONE,
+) -> GameState:
+    """L'estat de partida a punt de començar, amb la mà de dalt repartida."""
+    return make_state(
+        holdings=(_HOLDINGS_0, _HOLDINGS_1),
+        dealt=(_HOLDINGS_0, _HOLDINGS_1),
+        hand_leader=0,
+        to_act=to_act,
+        scores=scores,
+        target_score=target_score,
+        phase=phase,
+        pending_truc=pending_truc,
+        truc_opener=truc_opener,
+        envit_opener=envit_opener,
+        envit_level=envit_level,
+    )
+
+
+def test_the_window_is_open_on_the_leaders_first_turn() -> None:
+    state = _decided_hand()
+    assert RaiseEnvit(level=EnvitLevel.ENVIT) in legal_actions(state)
+
+
+def test_the_window_stays_open_for_the_other_seat_after_the_first_plays() -> None:
+    """Encara no ha jugat cap carta seva: és el seu primer torn."""
+    state = _decided_hand()
+    state = apply_action(state, PlayCard(card=_ONZE_BASTOS))
+    assert RaiseEnvit(level=EnvitLevel.ENVIT) in legal_actions(state)
+
+
+def test_the_window_closes_from_the_second_trick_onward() -> None:
+    state = _decided_hand()
+    state = _play(state, _ONZE_BASTOS, _QUATRE_OROS)
+    assert len(state.tricks) == 1
+    assert not any(isinstance(a, RaiseEnvit) for a in legal_actions(state))
+
+
+def test_the_window_closes_once_a_truc_is_accepted() -> None:
+    state = _decided_hand(to_act=0)
+    state = apply_action(state, RaiseTruc(level=TrucLevel.TRUC))
+    state = apply_action(state, AcceptTruc())
+    assert not any(isinstance(a, RaiseEnvit) for a in legal_actions(state))
+
+
+def test_the_exception_lets_the_responder_envidar_before_answering_the_first_truc() -> None:
+    """L'exemple literal de game-rules.md: el jugador 2 pot envidar abans de
+    decidir què fa amb el truc que li acaben de cantar."""
+    state = _decided_hand(to_act=0)
+    state = apply_action(state, RaiseTruc(level=TrucLevel.TRUC))
+    assert state.phase is Phase.TRUC_BETTING
+    assert RaiseEnvit(level=EnvitLevel.ENVIT) in legal_actions(state)
+
+
+def test_the_exception_does_not_apply_to_a_counter_raised_truc() -> None:
+    """Un cop el truc s'ha contrapujat a retruc, la finestra torna a tancar-se."""
+    state = _decided_hand(to_act=0)
+    state = apply_action(state, RaiseTruc(level=TrucLevel.TRUC))
+    state = apply_action(state, RaiseTruc(level=TrucLevel.RETRUC))
+    assert not any(isinstance(a, RaiseEnvit) for a in legal_actions(state))
+
+
+def test_the_window_closes_once_the_round_has_been_played() -> None:
+    state = _decided_hand(to_act=0)
+    state = apply_action(state, RaiseEnvit(level=EnvitLevel.ENVIT))
+    state = apply_action(state, DeclineEnvit())
+    assert not any(isinstance(a, RaiseEnvit) for a in legal_actions(state))
+
+
+def test_resolving_a_nested_envit_returns_to_truc_betting() -> None:
+    """Truc pendent -> envit (excepció) -> s'accepta -> torna a decidir el truc."""
+    state = _decided_hand(to_act=0)
+    state = apply_action(state, RaiseTruc(level=TrucLevel.TRUC))  # seient 0 canta truc
+    opener = state.to_act  # seient 1, que respon
+    state = apply_action(state, RaiseEnvit(level=EnvitLevel.ENVIT))  # seient 1 envida
+    assert state.phase is Phase.ENVIT_BETTING
+    assert state.pending_truc is TrucLevel.TRUC  # el truc segueix pendent, intacte
+    state = apply_action(state, AcceptEnvit())
+    assert state.phase is Phase.TRUC_BETTING
+    assert state.to_act == opener  # qui havia envidat recupera el torn del truc
+
+
+# --------------------------------------------------------------------------
+# El tancament de la mà: envits abans que truc.
+# --------------------------------------------------------------------------
+
+
+def test_envit_points_are_added_before_truc_points() -> None:
+    state = _decided_hand(
+        scores=(0, 0), target_score=24, envit_opener=1, envit_level=EnvitLevel.ENVIT
+    )
+    after = _play(state, _ONZE_BASTOS, _QUATRE_OROS, _DEU_OROS, _QUATRE_COPES)
+
+    assert after.phase is Phase.HAND_OVER
+    assert after.truc_winner == 0
+    assert after.truc_points == 1
+    # El seient 1 ha obert l'envit (29); el seient 0 respon i el supera (32).
+    assert after.envit_winner == 0
+    assert after.envit_points == 2
+    assert after.scores == (3, 0)
+
+    showdown = after.envit_showdown
+    assert showdown is not None
+    assert showdown.opener == 1
+    assert showdown.opener_value == 29
+    assert showdown.winner == 0
+    assert showdown.responder_value == 32
+    assert showdown.responder_pair is not None
+
+
+def test_envit_points_reaching_the_target_skip_the_truc_payout() -> None:
+    state = _decided_hand(
+        scores=(22, 0), target_score=24, envit_opener=1, envit_level=EnvitLevel.ENVIT
+    )
+    after = _play(state, _ONZE_BASTOS, _QUATRE_OROS, _DEU_OROS, _QUATRE_COPES)
+
+    assert after.phase is Phase.GAME_OVER
+    assert after.game_winner == 0
+    assert after.envit_points == 2
+    assert after.truc_winner == 0  # es continua sabent qui ha guanyat el truc...
+    assert after.truc_points == 0  # ...però no s'arriba a pagar
+    assert after.scores == (24, 0)
+
+
+def test_declining_an_envit_does_not_end_the_hand() -> None:
+    state = _decided_hand(to_act=0)
+    state = apply_action(state, RaiseEnvit(level=EnvitLevel.ENVIT))  # seient 0 envida
+    state = apply_action(state, DeclineEnvit())  # seient 1 no ho veu
+    assert state.phase is Phase.PLAYING
+    assert state.envit_declined_by == 1
+    assert state.envit_level is EnvitLevel.UN_PUNT
+
+    after = _play(state, _ONZE_BASTOS, _QUATRE_OROS, _DEU_OROS, _QUATRE_COPES)
+    assert after.phase is Phase.HAND_OVER
+    # Seient 0 ha cantat l'envit i seient 1 no l'ha vist: seient 0 s'emporta
+    # l'envit un punt, a més del truc (ningú l'ha apostat: 1 punt).
+    assert after.envit_winner == 0
+    assert after.envit_points == 1
+    assert after.truc_winner == 0
+    assert after.truc_points == 1
+    assert after.scores == (2, 0)
+
+
+def test_declining_a_counter_raised_envit_pays_the_previous_rung() -> None:
+    """L'exemple literal de game-rules.md: Envit, Dos Mes, no es veu -> es
+    paguen els 2 punts de l'Envit, no els 6 del Dos Mes."""
+    state = _decided_hand(to_act=0)
+    state = apply_action(state, RaiseEnvit(level=EnvitLevel.ENVIT))  # seient 0 envida
+    state = apply_action(state, RaiseEnvit(level=EnvitLevel.DOS_MES))  # seient 1 contrapuja
+    state = apply_action(state, DeclineEnvit())  # seient 0 no ho veu
+
+    assert state.phase is Phase.PLAYING
+    assert state.envit_level is EnvitLevel.ENVIT
+
+    after = _play(state, _ONZE_BASTOS, _QUATRE_OROS, _DEU_OROS, _QUATRE_COPES)
+    assert after.envit_winner == 1
+    assert after.envit_points == 2
+    assert after.scores == (1, 2)
+
+
+def test_declining_the_truc_still_pays_an_already_accepted_envit_first() -> None:
+    state = _decided_hand(
+        to_act=1,
+        phase=Phase.TRUC_BETTING,
+        pending_truc=TrucLevel.TRUC,
+        truc_opener=0,
+        envit_opener=1,
+        envit_level=EnvitLevel.ENVIT,
+    )
+    after = apply_action(state, DeclineTruc())
+
+    assert after.phase is Phase.HAND_OVER
+    # Envit: seient 1 ha obert (29), seient 0 respon i el supera (32).
+    assert after.envit_winner == 0
+    assert after.envit_points == 2
+    # Truc: seient 1 no ha vist la proposta, la guanya seient 0 al valor
+    # anterior a la pujada (`TrucLevel.NONE`, 1 punt).
+    assert after.truc_winner == 0
+    assert after.truc_points == 1
+    assert after.scores == (3, 0)

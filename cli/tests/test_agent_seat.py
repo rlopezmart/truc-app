@@ -10,14 +10,16 @@ from random import Random
 
 from truc_ai import AgentView, RandomAgent
 from truc_engine.actions import PlayCard
-from truc_engine.betting import TrucLevel
+from truc_engine.betting import EnvitLevel, TrucLevel
 from truc_engine.cards import Card, Rank, Suit
+from truc_engine.envit import best_envit
 from truc_engine.state import Phase
 from truc_referee.messages import PlayerView
 
 
 def _view() -> PlayerView:
     card = Card(rank=Rank.ONZE, suit=Suit.BASTOS)
+    dealt = (card, Card(rank=Rank.TRES, suit=Suit.COPES), Card(rank=Rank.CINC, suit=Suit.OROS))
     return PlayerView(
         game_id="taula",
         seat=0,
@@ -36,9 +38,19 @@ def _view() -> PlayerView:
         pending_truc=None,
         truc_value=1,
         pending_truc_value=None,
+        envit_level=EnvitLevel.NONE,
+        pending_envit=None,
+        envit_value=0,
+        pending_envit_value=None,
+        envit_opener=None,
+        your_envit=best_envit(dealt),
         your_turn=True,
         legal_actions=(PlayCard(card=card),),
         truc_winner=None,
+        truc_points=None,
+        envit_winner=None,
+        envit_points=None,
+        envit_showdown=None,
         game_winner=None,
     )
 

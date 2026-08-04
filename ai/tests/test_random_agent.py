@@ -11,9 +11,10 @@ import pytest
 
 from truc_ai.random_agent import RandomAgent
 from truc_engine.actions import AcceptTruc, Action, DeclineTruc, PlayCard, RaiseTruc
-from truc_engine.betting import TrucLevel
+from truc_engine.betting import EnvitLevel, TrucLevel
 from truc_engine.cards import Card, Rank, Suit
-from truc_engine.state import Phase, PlayedCard, Seat, Trick
+from truc_engine.envit import EnvitPair
+from truc_engine.state import EnvitShowdown, Phase, PlayedCard, Seat, Trick
 
 _ONZE_BASTOS = Card(rank=Rank.ONZE, suit=Suit.BASTOS)
 _TRES_COPES = Card(rank=Rank.TRES, suit=Suit.COPES)
@@ -41,8 +42,20 @@ class _FakeView:
     pending_truc: TrucLevel | None = None
     truc_value: int = 1
     pending_truc_value: int | None = None
+    envit_level: EnvitLevel = EnvitLevel.NONE
+    pending_envit: EnvitLevel | None = None
+    envit_value: int = 0
+    pending_envit_value: int | None = None
+    envit_opener: Seat | None = None
+    your_envit: EnvitPair = field(
+        default_factory=lambda: EnvitPair(cards=(_ONZE_BASTOS, _TRES_COPES), value=8)
+    )
     your_turn: bool = True
     truc_winner: Seat | None = None
+    truc_points: int | None = None
+    envit_winner: Seat | None = None
+    envit_points: int | None = None
+    envit_showdown: EnvitShowdown | None = None
     game_winner: Seat | None = None
 
 

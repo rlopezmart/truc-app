@@ -23,8 +23,17 @@ from websockets.asyncio.client import ClientConnection, connect
 
 from truc_ai import AGENT_NAMES, Agent, build_agent
 from truc_cli import render
-from truc_engine.actions import AcceptTruc, Action, DeclineTruc, PlayCard, RaiseTruc
-from truc_engine.betting import TRUC_LEVEL_LABEL
+from truc_engine.actions import (
+    AcceptEnvit,
+    AcceptTruc,
+    Action,
+    DeclineEnvit,
+    DeclineTruc,
+    PlayCard,
+    RaiseEnvit,
+    RaiseTruc,
+)
+from truc_engine.betting import ENVIT_LEVEL_LABEL, TRUC_LEVEL_LABEL, EnvitLevel
 from truc_engine.state import NUM_SEATS, Phase, Seat
 from truc_referee.messages import (
     ActionRejected,
@@ -38,6 +47,15 @@ from truc_referee.messages import (
 
 _HUMAN = "human"
 """Valor de `--player1`/`--player2` per a un seient jugat per una persona."""
+
+_ENVIT_LETTER: dict[EnvitLevel, str] = {
+    EnvitLevel.ENVIT: "e",
+    EnvitLevel.JO_ENVIT: "j",
+    EnvitLevel.DOS_MES: "d",
+    EnvitLevel.LA_FALTA: "f",
+}
+"""Una lletra pròpia per graó: a diferència del truc, es pot saltar directament
+a qualsevol graó superior, així que poden sortir diverses pujades d'envit alhora."""
 
 _SERVER_MESSAGE = TypeAdapter[ServerMessage](ServerMessage)
 
@@ -107,13 +125,19 @@ async def choose_action(view: PlayerView) -> Action:
     """Pregunta quina acció es fa, fins que en digui una de vàlida.
 
     Les opcions surten de `view.legal_actions`, que ve del servidor: el client
-    no calcula mai per si mateix què és legal. Les cartes es numeren i les
-    apostes es trien amb una lletra, totes en una sola pregunta.
+    no calcula mai per si mateix què és legal. Les cartes es numeren, les
+    pujades del truc es trien amb una lletra i les dels envits amb una lletra
+    pròpia per graó (poden sortir-ne diverses alhora: les pujades d'envits no
+    han de ser graduals). Veure i no veure comparteixen `[v]`/`[n]`: mai hi ha
+    una aposta de truc i una d'envits pendents de resposta alhora.
     """
     playable = [action for action in view.legal_actions if isinstance(action, PlayCard)]
     raise_truc = next((a for a in view.legal_actions if isinstance(a, RaiseTruc)), None)
-    accept_truc = next((a for a in view.legal_actions if isinstance(a, AcceptTruc)), None)
-    decline_truc = next((a for a in view.legal_actions if isinstance(a, DeclineTruc)), None)
+    raise_envits = [a for a in view.legal_actions if isinstance(a, RaiseEnvit)]
+    accept = next((a for a in view.legal_actions if isinstance(a, AcceptTruc | AcceptEnvit)), None)
+    decline = next(
+        (a for a in view.legal_actions if isinstance(a, DeclineTruc | DeclineEnvit)), None
+    )
 
     options: dict[str, Action] = {str(index): card for index, card in enumerate(playable, 1)}
     hints = [f"[1-{len(playable)}] jugar carta"] if playable else []
@@ -123,11 +147,17 @@ async def choose_action(view: PlayerView) -> Action:
         letter, verb = ("r", "puja a") if view.phase is Phase.TRUC_BETTING else ("t", "canta")
         options[letter] = raise_truc
         hints.append(f"[{letter}] {verb} {label}")
-    if accept_truc is not None:
-        options["v"] = accept_truc
+    for raise_envit in raise_envits:
+        label = ENVIT_LEVEL_LABEL[raise_envit.level]
+        letter = _ENVIT_LETTER[raise_envit.level]
+        verb = "puja a" if view.phase is Phase.ENVIT_BETTING else "canta"
+        options[letter] = raise_envit
+        hints.append(f"[{letter}] {verb} {label}")
+    if accept is not None:
+        options["v"] = accept
         hints.append("[v] veure")
-    if decline_truc is not None:
-        options["n"] = decline_truc
+    if decline is not None:
+        options["n"] = decline
         hints.append("[n] no veure")
 
     prompt = f"Què fas? {'   '.join(hints)} "
