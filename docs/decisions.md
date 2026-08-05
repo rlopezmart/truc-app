@@ -413,3 +413,57 @@ d'oponent) és baix comparat amb qualsevol de les opcions B, C, E o F d'ai/agent
 una piscina d'oponents congelats més àmplia que només `dummy`, o canviar d'algorisme de cerca
 (CMA-ES, per exemple) són les palanques òbvies. `heuristic_prior()`, `ai/features.py` i
 `sim.match`/`sim.arena` ja hi són com a infraestructura reutilitzable.
+
+---
+
+## 017 — `sim.fictitious_play` substitueix la deferència de la decisió 016
+
+**Decisió:** implementar el *fictitious play* de debò que la decisió 016 deferia a la fita 6,
+a petició directa i amb un pressupost de còmput d'hores (fins a 24) en lloc dels minuts de
+`sim.calibrate`. Viu a `sim/src/truc_sim/fictitious_play.py`, un mòdul nou; `sim/calibrate.py`
+es queda tal com és, com a alternativa més senzilla i ja provada.
+
+**Disseny, en resum:**
+
+- **Piscina append-only com a única estructura.** La generació 0 és `heuristic_prior()` i les
+  entrades ja fetes no es reescriuen mai: fan alhora de piscina d'entrenament (a qui s'enfronta
+  cada candidat) i de referències congelades (`sim.arena.FROZEN_OPPONENTS`, generalitzat a tot
+  l'historial). No calen dues estructures diferents.
+- **Mostreig en lloc de mitjana de paràmetres.** Cada partida d'entrenament s'enfronta a
+  `dummy` (amb probabilitat `--dummy-fraction`, per no oblidar mai a guanyar l'atzar pur) o a un
+  membre uniforme a l'atzar de tot l'historial —l'aproximació estàndard de *fictitious play* per
+  mostreig, que s'acosta en expectació a jugar contra l'estratègia mitjana sense haver de
+  promitjar pesos (que no tindria cap sentit per a una política softmax).
+- **(1+1)-ES isotròpica amb pas adaptatiu, no la mutació dispersa de `calibrate.py`.** Amb un
+  pressupost d'hores, mutar totes les coordenades amb soroll gaussià petit i ajustar el pas per
+  la regla clàssica del 1/5 de Rechenberg (puja si més d'1 de cada 5 candidats milloren, baixa
+  si en milloren menys) convergeix millor que pertorbar 3 coordenades a l'atzar amb un pas fix.
+- **Elo incremental + tres percentatges directes.** Cada generació nova s'enfronta a `dummy`
+  (àncora fixa, Elo 0), a la generació 0 i a l'anterior, i actualitza el seu Elo amb la fórmula
+  logística estàndard contra `dummy` més un parell de membres addicionals mostrejats amb Elo ja
+  conegut. Es desa a `<pool-dir>/leaderboard.csv`, una fila per generació.
+- **Persistent i represable de debò.** `<pool-dir>/pool/generation_NNNN.json`,
+  `leaderboard.csv` i `manifest.json`, tots amb escriptura atòmica (fitxer temporal + `rename`).
+  Interrompre l'entrenament (Ctrl-C, la màquina que es tanca) no deixa mai un fitxer a mig
+  escriure; tornar a cridar `run` amb el mateix `--pool-dir` hi reprèn sol.
+- **`ProcessPoolExecutor` compartit per a tota la cerca, no un de nou a cada avaluació.** El
+  primer intent en creava un dins de cada crida a la funció que juga un lot de partides:
+  funcionava, però el cost fix d'engegar processos, repetit milers de vegades, es menjava tot
+  el guany de la paral·lelització (~35× més lent que la versió final amb el mateix pressupost
+  de partides i el mateix nombre de treballadors). La versió final crea un únic executor a
+  l'inici de `run()` i el reutilitza fins al final.
+- **`engine`, no `ai.fasthand`.** Es manté el raonament de la decisió 016: `fasthand` només
+  gestiona una mà, no una partida sencera amb marcador, i adaptar-hi les característiques seria
+  una peça pròpia amb el seu propi risc de correctesa per a un guany que uns quants nuclis en
+  paral·lel ja donen de franc.
+
+**Renúncia:** no és el *fictitious play* més rigorós de la literatura (per exemple, no manté una
+mitjana explícita de l'estratègia oponent ni fa iteració de millor resposta exacta dins de la
+família), sinó una aproximació pràctica pensada per a una política lineal amb softmax i un
+pressupost de còmput concret. L'Elo de cada generació es fixa en calcular-se i no es
+retroactualitza quan generacions posteriors hi juguen: és una simplificació habitual en aquest
+tipus de seguiment, no un Elo de torneig exacte.
+
+**Quan revisar-ho:** quan es decideixi la fita 6. Si cal més rigor (mitjana d'estratègia
+explícita, millor resposta exacta), aquesta infraestructura (piscina, Elo, persistència,
+paral·lelització) hi és reutilitzable igualment.

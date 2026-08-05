@@ -75,19 +75,19 @@ prova amb una vista falsa mínima, sense que `ai` hagi d'importar `referee` — 
 - Catàleg: `policy` (temperatura 1, pesos calibrats a `data/policy_d.json`) i `policy-facil`
   (mateixos pesos, temperatura 3).
 
-## Calibratge (`sim.calibrate`, no aquest paquet)
+## Calibratge (`sim.calibrate` i `sim.fictitious_play`, no aquest paquet)
 
-`ai/src/truc_ai/data/policy_d.json` es genera amb `python -m truc_sim.calibrate` (viu a `sim`
-perquè hi calen `sim.match.play_duplicate` i el catàleg d'oponents): una pujada de turó amb
-soroll gaussià sobre `PolicyParams`, partint d'`heuristic_prior()` —partir de tots els pesos a
-zero no convergeix en un temps raonable— i mesurant cada candidat contra `dummy` amb un lot
-d'avaluació **nou a cada iteració**, perquè la cerca no en memoritzi les particularitats.
+`ai/src/truc_ai/data/policy_d.json` es genera des de `sim` (hi calen `sim.match.play_duplicate`
+i el catàleg d'oponents), amb dues eines:
 
-**No és** el *fictitious play* complet que descriu ai/agent-approaches.md §3-D (jugar contra la
-mitjana històrica d'oponents, no contra un de fix, per evitar cicles), sinó una cerca local molt
-més senzilla que ja dona un oponent interpretable i clarament millor que l'atzar: **~62-65% de
-victòries contra `dummy`, validat fora de mostra** (no el >80% que apuntava el pla original —
-vegeu sim/README.md per a la mesura completa).
+- `python -m truc_sim.calibrate` — la senzilla: pujada de turó contra `dummy` sol, minuts.
+  **No és** el *fictitious play* complet que descriu ai/agent-approaches.md §3-D (jugar contra
+  la mitjana històrica d'oponents, no contra un de fix, per evitar cicles), sinó una cerca local
+  molt més senzilla: **~62-65% de victòries contra `dummy`**, validat fora de mostra.
+- `python -m truc_sim.fictitious_play` — la de debò (decisió 017): piscina d'oponents
+  *append-only* i (1+1)-ES amb pas adaptatiu, pensada per córrer hores. Substitueix per disseny
+  el sostre de `calibrate.py`; el número real depèn de quant se n'hagi entrenat, vegeu
+  `sim/README.md` per la comanda i com llegir-ne la classificació.
 
 ## Estat
 
