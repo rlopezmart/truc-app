@@ -51,7 +51,13 @@ contra l'últim agent, que és com els cicles passen desapercebuts durant setman
 pròpia llavor derivada de `seed`, així que el resultat és reproduïble i **idèntic** en sèrie o en
 paral·lel, amb el nombre de treballadors que sigui.
 
-## Calibrar la política paramètrica (`calibrate.py`)
+## Calibrar la política paramètrica: dues eines
+
+`calibrate.py` és la senzilla (minuts, un sol oponent fix); `fictitious_play.py` és la de debò
+(hores, piscina d'oponents i millor resposta iterada, decisió 017). Totes dues escriuen un
+`ai/src/truc_ai/data/policy_d.json` compatible amb el catàleg `policy`/`policy-facil`.
+
+### La senzilla (`calibrate.py`)
 
 `calibrate()` puja de turó (*hill-climbing* amb soroll gaussià) sobre els pesos d'una
 `truc_ai.PolicyParams`, partint d'`heuristic_prior()` (el punt de partida interpretable de
@@ -81,6 +87,54 @@ El resultat que hi ha versionat: **~62-65% de victòries contra `dummy`, validat
 sobre milers de partides independents — molt per sota del >80% que apuntava el pla original,
 però una millora real i estable, no soroll.
 
+### La de debò (`fictitious_play.py`, decisió 017)
+
+Piscina d'oponents **append-only** (la generació 0 és `heuristic_prior()`, les entrades ja
+fetes no es reescriuen mai) i (1+1)-ES isotròpica amb pas adaptatiu (regla del 1/5 de
+Rechenberg) contra un rival mostrejat de tot l'historial —no un de fix— a cada partida
+d'entrenament: l'aproximació per mostreig de *fictitious play*. Cada generació nova s'enfronta
+també a `dummy`, a la generació 0 i a l'anterior, i n'actualitza l'Elo; tot es desa a
+`<pool-dir>/leaderboard.csv`, `pool/generation_NNNN.json` i `manifest.json`, amb escriptura
+atòmica. **Interrompible i represable**: tornar a cridar `run` amb el mateix `--pool-dir`
+continua on ho havia deixat.
+
+```bash
+# Entrenar (o reprendre). Pensat per córrer hores: --generations és l'objectiu total
+# (comptant la generació 0), no quantes se n'afegeixen aquesta vegada.
+uv run python -m truc_sim.fictitious_play run \
+    --pool-dir sim/runs/fictitious_play_1 \
+    --generations 1500 \
+    --inner-iterations 40 \
+    --games-per-evaluation 80 \
+    --leaderboard-games 150 \
+    --workers 4 \
+    --target-score 24 \
+    --seed 1
+
+# En qualsevol moment, en una altra terminal, veure la classificació sense aturar l'entrenament:
+uv run python -m truc_sim.fictitious_play leaderboard --pool-dir sim/runs/fictitious_play_1
+
+# Quan es decideixi aturar-ho (Ctrl-C és segur):
+uv run python -m truc_sim.fictitious_play promote \
+    --pool-dir sim/runs/fictitious_play_1 \
+    --out ai/src/truc_ai/data/policy_d.json
+```
+
+A tenir en compte:
+
+- `--workers` reparteix les partides d'una generació amb `ProcessPoolExecutor`, **un sol cop
+  creat per a tota la cerca** (no a cada avaluació: un primer intent ho feia així i sortia
+  ~35× més lent amb el mateix pressupost de partides, vegeu la decisió 017). Amb 4 nuclis, unes
+  desenes de segons per generació a l'escala de dalt (`target_score=24`); la comanda mateixa
+  imprimeix elapsed/mitjana/ETA a cada generació perquè es pugui ajustar `--generations` sense
+  endevinar-ho.
+- `--dummy-fraction` (0,15 per defecte) és la fracció de partides d'entrenament contra `dummy`
+  en lloc d'un membre de la piscina: mai oblidar com es guanya l'atzar pur.
+- La taula de classificació és aproximada, no un torneig exacte: cada generació hi calcula el
+  seu Elo un sol cop (contra `dummy` més un parell de membres mostrejats) i no es
+  retroactualitza més endavant. Prou per veure tendència i triar quina promoure; no és una
+  mesura d'explotabilitat (això és feina del calculador de millor resposta, fita 6).
+
 ## Executar
 
 ```bash
@@ -102,5 +156,7 @@ uv run pytest -m "not slow"    # el que corre a cada push
 ## Estat
 
 `match.py` (`play_game`/`play_duplicate`/`GameResult`), `arena.py` (`run_match`/`MatchStats`,
-`python -m truc_sim`) i `calibrate.py` (`calibrate`, `python -m truc_sim.calibrate`) fets.
-Fita 4 completa. Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).
+`python -m truc_sim`), `calibrate.py` i `fictitious_play.py` (decisió 017) fets. Fita 4
+completa; `fictitious_play.py` és treball addicional més enllà de la fita, a petició directa,
+per pujar el nivell de `policy` per sobre del que va deixar `calibrate.py`.
+Vegeu [docs/ROADMAP.md](../docs/ROADMAP.md).

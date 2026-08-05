@@ -89,3 +89,9 @@ La documentació fa servir el terme català; el codi fa servir l'identificador a
 | prior interpretable | `heuristic_prior` | `ai/policy.py`. Punt de partida triat a mà per calibrar, no coeficients apresos |
 | agent de política paramètrica | `PolicyAgent` | `ai/policy_agent.py`. Catàleg `policy`/`policy-facil` (decisió 016) |
 | calibrar la política | `calibrate` | `sim/calibrate.py`. Pujada de turó contra un oponent, no *fictitious play* complet (decisió 016) |
+| piscina d'oponents | `pool` | `sim/fictitious_play.py`. Llista *append-only* de `PolicyParams`; la generació 0 és `heuristic_prior()` |
+| generació | `generation` | `sim/fictitious_play.py`. Índex d'una entrada de la piscina; també el nom del fitxer que la desa |
+| campió (d'una generació) | `champion` | `sim/fictitious_play.py`. El resultat de la cerca interna d'una generació |
+| entrenar la política per fictitious play | `run` (`sim.fictitious_play`) | Represable: tornar a cridar-lo sobre el mateix `--pool-dir` hi continua |
+| taula de classificació | `leaderboard` | `sim/fictitious_play.py`. `leaderboard.csv`: Elo i percentatges de victòria per generació |
+| publicar una entrada de la piscina | `promote` | `sim/fictitious_play.py`. Tria per Elo (o per generació explícita) i la desa a `policy_d.json` |
